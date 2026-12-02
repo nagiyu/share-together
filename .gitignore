@@ -53,3 +53,16 @@ next-env.d.ts
 /playwright-report/
 /playwright/.cache/
 /screenshots/
+
+# ワークスペースの依存と、ビルドとテストの成果物。上の決まりはルートの直下にしか掛からない
+/core/node_modules/
+/core/dist/
+/core/coverage/
+/web/node_modules/
+/web/.next/
+/web/coverage/
+/web/playwright-report/
+/web/test-results/
+
+# 上の決まりに掛かるが、手で書いて管理しているもの (PWA の Service Worker)
+!web/public/sw.js
