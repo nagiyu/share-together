@@ -21,7 +21,7 @@ Share Together は、個人の ToDo を管理しながら、グループを作�
     - スタック名は、合成したスタックの名前にそろえる
     - パラメータ `BootstrapVersion` は既定のまま
     - 「機能」で、IAM のカスタム名の承認 (`CAPABILITY_NAMED_IAM`) にチェックを入れる
-    - ロール `nagiyu-<サービス名>-github-actions-dev` と `-pr` ができる
+    - ロール `<リポジトリ名>-github-actions-dev` と `-pr` ができる
 3. Settings → Environments に `dev` を作り、変数 `AWS_ROLE_ARN` に dev のロールの ARN を置く
 4. Settings → Secrets and variables → Actions → Variables (リポジトリの変数) に、`AWS_PR_ROLE_ARN` として pr のロールの ARN を置く。PR の Docker のビルドが、public ECR へのログインに使う。PR のジョブは Environment を使わないので、Environment ではなくリポジトリの変数にする
 5. prod も、prod のアカウントで 1〜3 を同じように行う (`env=prod`、Environment `prod`)。pr のロールは dev のアカウントにだけできる
