@@ -13,6 +13,7 @@ Share Together は、個人の ToDo を管理しながら、グループを作�
 | `infra/` | AWS CDK のアプリ。ルートとは別の npm プロジェクト |
 | `capture/` | 画面の仕様 (`docs/specs/screen/`) に載せるスクリーンショットを撮る仕組み。ルートとは別の npm プロジェクト |
 | `docs/` | 要件と仕様 |
+| `.claude/skills/` | Claude のスキル。`exploratory-test` は探索的テストの、Share Together に固有の部分 (起動の手順と勘所)。週に 1 本、`.github/workflows/weekly-exploratory-test.yml` が探索的テストの Issue を立てる |
 
 core・web は、ルートの `package.json` の npm workspaces で並べている。
 
