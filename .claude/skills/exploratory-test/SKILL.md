@@ -30,13 +30,15 @@ description: Share Together の探索的テストの、サービスに固有の�
 
 ## 勘所
 
-- API を `page.route` でモックしても効かないことがあり、`context.route` では効いた (原因は未特定)。モックが効かないときは `context.route` に替える。
-- 別ユーザーとしてログインする仕組みは無い。`TEST_USER_ID` は起動時の環境変数で固定で、ヘッダで替えられるのはロールだけ。
+- `public/sw.js` の Service Worker が制御を取ると、2 回目以降の fetch が Service Worker を通り、`page.route` のモックが効かない。`browser.newContext({ serviceWorkers: 'block' })` で context を作る (`@nagiyu/playwright-config` も同じ設定)。
+- 別ユーザーとしてログインする仕組みは無い。`TEST_USER_ID` は起動時の環境変数で固定。このサービスはロールを使わないので、`x-test-user-roles` で変わるものは無い。オーナーかメンバーかは、seed のデータで決まる。
 - `POST /api/test/reset` に seed (users / groups / memberships / lists / todos。形は `tests/e2e/helpers` の `ResetSeedData`) を渡すと、他ユーザーのデータを作れる。招待する側とされる側、メンバーと非メンバーの状況を作れる。
 - reset はユーザーを作り直さない。同じタブで reset すると、sessionStorage の登録済みフラグのせいでデフォルトリストが無いままになる。毎回新しい browser context を使う。
 - `/api/auth/session` はテスト時に null を返す (ヘッダにアカウントメニューが出ないだけ)。
-- どのページにも `<main>` が 2 つある。`locator('main')` は strict mode 違反になるので、`main main` で取る。
 - reset の seed に `test-user-id` の users と既定の個人リストを自分で入れると、sessionStorage の登録済みフラグを気にせずに使える。
+- seed の招待 (PENDING のメンバーシップ) の `expiresAt` はエポックミリ秒で入れる。秒で入れると期限切れの扱いになり、招待一覧に出ない。
+- 承認時の人数上限 (409 の `MEMBER_LIMIT_EXCEEDED`) は、seed で ACCEPTED のメンバーを 5 名入れ、自分を PENDING にすると作れる。
+- `getByRole('button', { name: '編集' })` は、サイドバーの「デフォルトリストを編集」にも一致する。`exact: true` を付ける。
 
 ### 勘所の足し方
 
