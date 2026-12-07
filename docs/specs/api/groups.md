@@ -4,7 +4,7 @@ sources:
   - web/src/app/api/groups/[groupId]/route.ts
   - web/src/lib/api/validation.ts
   - core/src/libs/group.ts
-sources_hash: 68d40345ea97f16ee315b96ef62cf064927cd86150aec27012900de48758cd31
+sources_hash: 6451da56552dc630ee3e01ff1fd8991e326aef14a9810f29c8e4c67c96394687
 ---
 
 # グループ API

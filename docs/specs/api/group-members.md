@@ -4,7 +4,7 @@ sources:
   - web/src/app/api/groups/[groupId]/members/[userId]/route.ts
   - core/src/libs/group.ts
   - web/src/lib/constants/errors.ts
-sources_hash: 4bf7cb2e4700e56c497fec07452d7c142b7d0badaf7c3e4b9c00f71f95b2fdf5
+sources_hash: 2842027bf375955d0ea65e4e1f0a2226bebd2ef63ba51e0becc0e1286d997419
 ---
 
 # グループメンバー API
