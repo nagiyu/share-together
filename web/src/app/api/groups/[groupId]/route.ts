@@ -86,7 +86,7 @@ export const PUT = withApiErrorReporting(
       const { body } = bodyResult;
       const name = normalizeGroupName(body.name);
       if (name === null) {
-        return createValidationErrorResponse();
+        return createValidationErrorResponse(ERROR_MESSAGES.GROUP_NAME_INVALID);
       }
 
       const updatedGroup = await ownedGroupOrResponse.groupRepository.update(groupId, {

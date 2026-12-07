@@ -84,6 +84,53 @@ describe('GroupDetailClient', () => {
     });
   });
 
+  it('共有リスト名で Enter を押すと共有リストを作成する', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ data: { listId: 'new-list', name: '買い物' } }),
+    } as Response);
+
+    render(
+      <GroupDetailClient
+        groupId="mock-family-group"
+        groupName="家族"
+        isOwner={true}
+        currentUserId="user-owner"
+        members={MOCK_MEMBERS}
+        groupLists={[]}
+      />
+    );
+
+    const input = screen.getByRole('textbox', { name: '新しい共有リスト名' });
+    fireEvent.change(input, { target: { value: '買い物' } });
+    fireEvent.submit(input.closest('form') as HTMLFormElement);
+
+    await waitFor(() => {
+      expect(screen.getByText('買い物')).toBeInTheDocument();
+    });
+    expect(global.fetch).toHaveBeenCalledWith(
+      '/api/groups/mock-family-group/lists',
+      expect.objectContaining({ method: 'POST' })
+    );
+  });
+
+  it('共有リスト名の入力欄は 100 文字までに制限する', () => {
+    render(
+      <GroupDetailClient
+        groupId="mock-family-group"
+        groupName="家族"
+        isOwner={true}
+        currentUserId="user-owner"
+        members={MOCK_MEMBERS}
+      />
+    );
+
+    expect(screen.getByRole('textbox', { name: '新しい共有リスト名' })).toHaveAttribute(
+      'maxLength',
+      '100'
+    );
+  });
+
   it('オーナーは自分以外のメンバーに削除ボタンを表示する', () => {
     render(
       <GroupDetailClient

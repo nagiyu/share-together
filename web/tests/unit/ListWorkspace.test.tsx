@@ -940,6 +940,49 @@ describe('ListWorkspace', () => {
       expect(replaceStateSpy).not.toHaveBeenCalled();
     });
 
+    it('URL の groupId のグループを開けないときは、別のグループを表示していることを知らせる', async () => {
+      render(
+        <ListWorkspace
+          initialScope="shared"
+          initialGroupId="no-such-group"
+          initialListId="no-such-list"
+        />
+      );
+
+      expect(
+        await screen.findByText(
+          '指定されたグループを開けませんでした。参加しているグループを表示しています。'
+        )
+      ).toBeInTheDocument();
+    });
+
+    it('人がグループを選び直したら、開けなかった案内を消す', async () => {
+      render(
+        <ListWorkspace
+          initialScope="shared"
+          initialGroupId="no-such-group"
+          initialListId="no-such-list"
+        />
+      );
+      const notice = '指定されたグループを開けませんでした。参加しているグループを表示しています。';
+      await screen.findByText(notice);
+
+      fireEvent.change(screen.getByLabelText('グループ'), { target: { value: 'group-2' } });
+
+      await waitFor(() => {
+        expect(screen.queryByText(notice)).not.toBeInTheDocument();
+      });
+    });
+
+    it('URL の groupId のグループを開けたときは、案内を出さない', async () => {
+      render(<ListWorkspace initialScope="shared" initialGroupId="group-1" initialListId="x" />);
+
+      await waitFor(() => {
+        expect(screen.getByText('会議用の議題を共有する')).toBeInTheDocument();
+      });
+      expect(screen.queryByText(/指定されたグループを開けませんでした/)).not.toBeInTheDocument();
+    });
+
     it('個人リストの選択では履歴を増やさず、ルーターも使わない', async () => {
       installPersonalListsFetch();
       render(<ListWorkspace initialListId="api-personal-list-1" />);

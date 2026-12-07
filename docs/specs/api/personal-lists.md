@@ -35,7 +35,8 @@ sources_hash: 839801296f7bd8d3f07f53a74247731f71450c9ed75dfeff49c7b5e71b9d025e
 | 条件 | 状態 | `error` |
 |---|---|---|
 | 未ログイン | 401 | `UNAUTHORIZED` |
-| 本文が不正、`name` が文字列でない、空白だけ、100 文字を超える | 400 | `VALIDATION_ERROR` |
+| 本文が不正、`name` が文字列でない、空白だけ | 400 | `VALIDATION_ERROR` |
+| `name` が 100 文字を超える | 400 | `VALIDATION_ERROR` (`message` は「リスト名は1〜100文字で入力してください」) |
 | デフォルトのリストを削除しようとした | 400 | `DEFAULT_LIST_NOT_DELETABLE` |
 | リストが自分のものとして見つからない | 404 | `NOT_FOUND` |
 | 100 件に達している (作成) | 409 | `PERSONAL_LIST_LIMIT_EXCEEDED` |

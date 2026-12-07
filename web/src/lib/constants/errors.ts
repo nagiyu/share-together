@@ -13,6 +13,7 @@ export const ERROR_MESSAGES = {
 
   TODO_TITLE_INVALID: 'ToDoのタイトルは1〜200文字で入力してください',
   LIST_NAME_INVALID: 'リスト名は1〜100文字で入力してください',
+  GROUP_NAME_INVALID: 'グループ名は1〜100文字で入力してください',
   PERSONAL_LIST_LIMIT_EXCEEDED: '個人リストは100件まで作成できます',
   DYNAMODB_TABLE_NAME_REQUIRED: '環境変数 DYNAMODB_TABLE_NAME の設定が必要です',
   OWNER_ONLY: 'この操作はオーナーのみ実行できます',

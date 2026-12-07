@@ -243,7 +243,7 @@ describe('/api/groups/[groupId] route handlers', () => {
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
       error: 'VALIDATION_ERROR',
-      message: '入力内容が不正です',
+      message: 'グループ名は1〜100文字で入力してください',
     });
   });
 
@@ -362,6 +362,9 @@ describe('/api/groups/[groupId] route handlers', () => {
     );
 
     expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      message: 'グループ名は1〜100文字で入力してください',
+    });
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 

@@ -207,6 +207,9 @@ describe('/api/groups route', () => {
     } as Request);
 
     expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      message: 'グループ名は1〜100文字で入力してください',
+    });
     expect(mockCreateGroup).not.toHaveBeenCalled();
   });
 

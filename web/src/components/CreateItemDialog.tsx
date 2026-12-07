@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Dialog, DialogActions, DialogContent, DialogTitle, Box } from '@mui/material';
 import { Button, TextField } from '@nagiyu/ui';
 import { useEnterSubmit } from '@nagiyu/react';
+import { NAME_MAX_LENGTH } from '@/lib/constants/limits';
 
 type CreateItemDialogProps = {
   open: boolean;
@@ -68,6 +69,7 @@ export function CreateItemDialog({
             value={name}
             onChange={(e) => setName(e.target.value)}
             size="sm"
+            maxLength={NAME_MAX_LENGTH}
             onKeyDown={handleNameEnterDown}
           />
         </Box>
