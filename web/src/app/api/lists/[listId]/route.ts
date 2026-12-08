@@ -107,8 +107,9 @@ export const PUT = withApiErrorReporting(
 
       return NextResponse.json(response);
     } catch (error) {
+      // 名前の長さの誤りは、何を直せばよいかが分かるよう、ListService の文言をそのまま返す。
       if (error instanceof InvalidInputError) {
-        return createValidationErrorResponse();
+        return createValidationErrorResponse(error.message);
       }
       if (error instanceof EntityNotFoundError) {
         return createNotFoundErrorResponse();

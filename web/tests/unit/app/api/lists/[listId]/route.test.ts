@@ -257,7 +257,7 @@ describe('/api/lists/[listId] route handlers', () => {
       await expect(response.json()).resolves.toEqual(notFoundBody);
     });
 
-    it('PUT: InvalidInputError の場合は400を返す', async () => {
+    it('PUT: InvalidInputError の場合は、その文言で400を返す', async () => {
       mockUpdatePersonalList.mockRejectedValue(
         new InvalidInputError('リスト名は1〜100文字で入力してください')
       );
@@ -265,6 +265,9 @@ describe('/api/lists/[listId] route handlers', () => {
       const response = await PUT(createRequest({ name: '仕事' }), createContext());
 
       expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({
+        message: 'リスト名は1〜100文字で入力してください',
+      });
     });
 
     it('PUT: 素の Error は400/404にせず500を返す', async () => {

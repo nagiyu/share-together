@@ -10,7 +10,7 @@ sources:
   - web/src/app/api/invitations/route.ts
   - web/src/app/api/invitations/[groupId]/route.ts
   - core/src/libs/group.ts
-sources_hash: abd559b413ab2a3f80e77bc884028520590a9973712b3539211b67327d8c2863
+sources_hash: 06cbb34b0c4dd72768b101ae42c0318787541be6ebe3500b8d453e07693d67e9
 ---
 
 # 招待から参加までの経路

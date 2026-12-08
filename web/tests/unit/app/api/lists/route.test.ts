@@ -194,7 +194,7 @@ describe('/api/lists route handlers', () => {
     expect(mockCreatePersonalList).not.toHaveBeenCalled();
   });
 
-  it('POST: InvalidInputError の場合は400を返す', async () => {
+  it('POST: InvalidInputError の場合は、その文言で400を返す', async () => {
     mockGetSessionOrUnauthorized.mockResolvedValue({
       user: {
         id: 'user-1',
@@ -207,6 +207,9 @@ describe('/api/lists route handlers', () => {
     const response = await POST(createRequest({ name: '不正' }));
 
     expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      message: 'リスト名は1〜100文字で入力してください',
+    });
   });
 
   it('POST: 検証エラーと同じ文言でも素の Error は400にせず500を返す', async () => {

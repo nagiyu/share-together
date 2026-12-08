@@ -53,6 +53,22 @@ async function failGet(page: Page, pattern: string): Promise<void> {
   );
 }
 
+/** 指定した URL の POST だけを失敗させる */
+async function failPost(page: Page, pattern: string): Promise<void> {
+  await page.route(pattern, (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            error: 'INTERNAL_SERVER_ERROR',
+            message: 'サーバーエラーが発生しました',
+          }),
+        })
+      : route.fallback()
+  );
+}
+
 /** 招待日時は作成した時刻になり実行ごとに変わるため、固定の時刻に差し替える */
 async function pinInvitations(page: Page): Promise<void> {
   await page.route('**/api/invitations', async (route) => {
@@ -270,9 +286,11 @@ const groups: Scenario = {
     await dialog(page).waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'グループを作成' }).click();
     await shotDialog(ctx, 'create-dialog');
-    await dialog(page).getByLabel('グループ名').fill('あ'.repeat(101));
+    // 名前の欄は上限の長さまでしか入らないため、作成の API を失敗させて出す。
+    await failPost(page, '**/api/groups');
+    await dialog(page).getByLabel('グループ名').fill('新しいグループ');
     await dialog(page).getByRole('button', { name: '作成' }).click();
-    await shotNotice(ctx, 'create-error', 'グループの作成に失敗しました。');
+    await shotNotice(ctx, 'create-error', 'サーバーエラーが発生しました');
 
     // 招待の送信 (成功 / 形式の誤り / 登録のないメールアドレス)
     page = await open(ctx, buildFullSeed(), '/groups');

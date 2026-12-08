@@ -84,6 +84,62 @@ describe('GroupsPage', () => {
     });
   });
 
+  it('グループの作成に失敗したときは、API の文言を表示する', async () => {
+    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const baseFetch = global.fetch as jest.Mock;
+    global.fetch = jest.fn((input: string | URL | Request, init?: RequestInit) => {
+      if (input.toString() === '/api/groups' && init?.method === 'POST') {
+        return Promise.resolve({
+          ok: false,
+          status: 400,
+          json: async () => ({ message: 'グループ名は1〜100文字で入力してください' }),
+        } as Response);
+      }
+      return baseFetch(input, init);
+    }) as jest.Mock;
+
+    render(<GroupsPage />);
+    await screen.findByRole('button', { name: /家族/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'グループを作成' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'グループ名' }), {
+      target: { value: '新しいグループ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '作成' }));
+
+    expect(await screen.findByText('グループ名は1〜100文字で入力してください')).toBeInTheDocument();
+    consoleErrorSpy.mockRestore();
+  });
+
+  it('グループの作成の応答に文言が無いときは、既定の文言を表示する', async () => {
+    const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const baseFetch = global.fetch as jest.Mock;
+    global.fetch = jest.fn((input: string | URL | Request, init?: RequestInit) => {
+      if (input.toString() === '/api/groups' && init?.method === 'POST') {
+        return Promise.resolve({
+          ok: false,
+          status: 500,
+          json: async () => {
+            throw new Error('not json');
+          },
+        } as unknown as Response);
+      }
+      return baseFetch(input, init);
+    }) as jest.Mock;
+
+    render(<GroupsPage />);
+    await screen.findByRole('button', { name: /家族/ });
+
+    fireEvent.click(screen.getByRole('button', { name: 'グループを作成' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'グループ名' }), {
+      target: { value: '新しいグループ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '作成' }));
+
+    expect(await screen.findByText('グループの作成に失敗しました。')).toBeInTheDocument();
+    consoleErrorSpy.mockRestore();
+  });
+
   it('選択中のグループのカードを強調し、詳細にそのグループ名を見出しで出す', async () => {
     render(<GroupsPage />);
 
