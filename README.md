@@ -14,6 +14,7 @@ Share Together は、個人の ToDo を管理しながら、グループを作�
 | `capture/` | 画面の仕様 (`docs/specs/screen/`) に載せるスクリーンショットを撮る仕組み。ルートとは別の npm プロジェクト |
 | `docs-site/` | `docs/` を GitHub Pages に公開する VitePress のサイト。ルートとは別の npm プロジェクト |
 | `docs/` | 要件と仕様。置き方は `docs/layout.json` にあり、nagiyu-platform の `docs/services/<service>/` に `specs/ci/` を足したもの |
+| `.claude/skills/` | Claude のスキル。`exploratory-test` は探索的テストの、Share Together に固有の部分 (起動の手順と勘所)。週に 1 本、`.github/workflows/weekly-exploratory-test.yml` が探索的テストの Issue を立てる |
 
 core・web は、ルートの `package.json` の npm workspaces で並べている。
 
