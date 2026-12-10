@@ -62,9 +62,43 @@ export class LambdaStack extends LambdaStackBase {
 
     this.executionRole.addManagedPolicy(this.webRuntimePolicy);
 
+    if (environment !== 'prod') {
+      this.destroyLogGroupOnDelete();
+    }
+
     new cdk.CfnOutput(this, 'WebRuntimePolicyArn', {
       value: this.webRuntimePolicy.managedPolicyArn,
       description: 'Web Runtime Managed Policy ARN',
     });
+  }
+
+  /**
+   * dev はスタックを消すときに、関数のロググループも消す。
+   *
+   * 既存のロググループを引き継ぐ形では、ロググループは CloudFormation のリソースにならず、
+   * 保持期間を付けるカスタムリソース (Custom::LogRetention) が受け持つ。基底のスタックは、その削除の設定を受け取らないので、
+   * カスタムリソースに直に付け、カスタムリソースの Lambda のロールにロググループの削除を許す。prod のテンプレートは変えない
+   */
+  private destroyLogGroupOnDelete(): void {
+    const logRetention = this.lambdaFunction.node.findChild('LogRetention').node
+      .defaultChild as cdk.CfnResource;
+    logRetention.addPropertyOverride('RemovalPolicy', cdk.RemovalPolicy.DESTROY);
+
+    // カスタムリソースの Lambda は、スタックに 1 つだけ、CDK が決めたこの ID で置かれる
+    const provider = this.node.findChild('LogRetentionaae0aa3c5b4d4f87b02d85b201efdd8a');
+    const providerRole = provider.node.findChild('ServiceRole') as iam.Role;
+    providerRole.addToPrincipalPolicy(
+      new iam.PolicyStatement({
+        actions: ['logs:DeleteLogGroup'],
+        resources: [
+          this.formatArn({
+            service: 'logs',
+            resource: 'log-group',
+            resourceName: `/aws/lambda/${this.lambdaFunction.functionName}:*`,
+            arnFormat: cdk.ArnFormat.COLON_RESOURCE_NAME,
+          }),
+        ],
+      })
+    );
   }
 }
