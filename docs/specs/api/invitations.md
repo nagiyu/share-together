@@ -4,7 +4,7 @@ sources:
   - web/src/app/api/invitations/[groupId]/route.ts
   - core/src/libs/group.ts
   - web/src/lib/constants/errors.ts
-sources_hash: 1228c1e52d36da13d5ab72cdaea5d83fce16dca0a9b823c13fa7270821636c2a
+sources_hash: 9d578418bbeb00116bd70a2b5a8b5d8e5649eb871256ec11d88fdd89bd3d6dd3
 ---
 
 # 招待 API

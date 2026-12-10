@@ -20,6 +20,20 @@ describe('CreateItemDialog', () => {
     expect(screen.getByRole('button', { name: 'キャンセル' })).toBeInTheDocument();
   });
 
+  it('名前の入力欄は 100 文字までに制限する', () => {
+    render(
+      <CreateItemDialog
+        open={true}
+        title="グループを作成"
+        label="グループ名"
+        onClose={jest.fn()}
+        onCreate={jest.fn()}
+      />
+    );
+
+    expect(screen.getByRole('textbox', { name: 'グループ名' })).toHaveAttribute('maxLength', '100');
+  });
+
   it('名前が空のときは作成ボタンを無効化する', () => {
     render(
       <CreateItemDialog

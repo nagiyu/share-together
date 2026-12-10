@@ -3,7 +3,7 @@ sources:
   - infra/lib/lambda-stack.ts
   - infra/lib/policies/web-runtime-policy.ts
   - infra/bin/app.ts
-sources_hash: c20c48fe316d88661da4dca9d58c4d518d9d43766d0612a11fd1f057d09c68e7
+sources_hash: 39086bf9a46b481552ce544d18bb0387952d24246c42e6861069407bc7c985df
 ---
 
 # Web の実行環境
@@ -33,6 +33,7 @@ Next.js の Web を動かす Lambda 関数と、その実行ロール・管理�
 
 - タイムアウト・Function URL の認証と CORS は、[Lambda 関数の共通部品](https://github.com/nagiyu/nagiyu-infra-common/blob/develop/docs/lambda-function.md)の既定値と同じ。メモリだけが既定 (512 MB) と違う。表にない項目 (アーキテクチャ、X-Ray、ログの保持期間、イメージのタグ、タグ、CloudFront からの呼び出しの許可) も既定値のまま
 - ロググループは新しく作らず、既存のものを引き継ぐ (`adoptExistingLogGroup`。[Lambda 関数の共通部品](https://github.com/nagiyu/nagiyu-infra-common/blob/develop/docs/lambda-function.md#ロググループ)の「ロググループ」)
+- dev では、スタックを消すとロググループも消える。引き継いだロググループは、保持期間を付けるカスタムリソースが受け持つので、そのカスタムリソースに削除を指定し、カスタムリソースの Lambda のロールに、このロググループの `logs:DeleteLogGroup` を許す。prod では消さない
 
 ## 環境変数
 
@@ -69,3 +70,4 @@ Next.js の Web を動かす Lambda 関数と、その実行ロール・管理�
 - テーブルの権限を管理ポリシーに切り出しているのは、Lambda の実行ロールと開発者が同じ権限を使えるようにするため
 - 管理ポリシーの Description を変えない。固定名のポリシーは Description を変えると置き換えになり、名前が衝突してデプロイが失敗する
 - ロググループを引き継ぐのは、CloudFormation の管理外に同名のロググループがすでにあり、作ると名前が衝突するため。新しい関数では使わない
+- dev でロググループを消すのは、dev の環境をスタックの削除から作り直せるようにするため。prod は、消すとログを失うので残す

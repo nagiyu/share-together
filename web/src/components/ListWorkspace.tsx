@@ -43,6 +43,8 @@ const ERROR_MESSAGES = {
   SHARED_LIST_DELETE_FAILED: '共有リストの削除に失敗しました。',
   OPERATION_FAILED: '操作に失敗しました。',
   SHARED_LIST_CREATE_SHARED_SCOPE_ONLY: '共有リスト作成は共有スコープでのみ利用できます。',
+  REQUESTED_GROUP_UNAVAILABLE:
+    '指定されたグループを開けませんでした。参加しているグループを表示しています。',
 } as const;
 
 type ListWorkspaceProps = {
@@ -235,6 +237,16 @@ export function ListWorkspace({
   }, [initialListId, scope, selectedGroupId, selectedListId, sharedGroups, sharedListsByGroup]);
 
   const sharedLists = sharedListsByGroup[selectedGroupId] ?? [];
+
+  // URL の groupId を開けないときは、URL を書き換えない代わりに、別のグループを表示していることを知らせる。
+  // 人が選び直したら、URL と表示はそろうので出さない。
+  const isRequestedGroupUnavailable =
+    initialScope === 'shared' &&
+    initialGroupId !== '' &&
+    isSharedDataLoaded &&
+    !isSharedGroupsFailed &&
+    !hasUserSelected &&
+    !sharedGroups.some((group) => group.groupId === initialGroupId);
 
   const sidebarLists = scope === 'personal' ? [] : sharedLists;
   const selectedInCurrentScope = sidebarLists.find((list) => list.listId === selectedListId);
@@ -470,6 +482,11 @@ export function ListWorkspace({
         </Stack>
       </Box>
       <Box sx={{ flexGrow: 1, width: '100%' }}>
+        {isRequestedGroupUnavailable ? (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            {ERROR_MESSAGES.REQUESTED_GROUP_UNAVAILABLE}
+          </Alert>
+        ) : null}
         {currentListId ? (
           <TodoList
             key={currentListId}

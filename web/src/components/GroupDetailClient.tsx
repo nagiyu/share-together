@@ -20,6 +20,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { ConfirmDialog } from '@nagiyu/ui';
 import { InviteForm } from '@/components/InviteForm';
 import { buildSharedListHref } from '@/lib/listsQuery';
+import { NAME_MAX_LENGTH } from '@/lib/constants/limits';
 
 type Member = {
   userId: string;
@@ -276,25 +277,36 @@ export function GroupDetailClient({
             {groupLists.length === 0 ? (
               <Typography color="text.secondary">共有リストはまだありません。</Typography>
             ) : null}
-            <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>
+            {/* 狭い幅で横に並べるとボタンの文言が折り返して入力欄が細くなるため、招待フォームと同じく縦に積む。 */}
+            <Box
+              component="form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!isCreatingList) {
+                  void handleCreateGroupList();
+                }
+              }}
+              sx={{
+                mt: 2,
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: { xs: 'stretch', sm: 'flex-end' },
+                gap: 1,
+              }}
+            >
               <TextField
                 size="sm"
                 fullWidth
                 label="新しい共有リスト名"
                 value={listName}
+                maxLength={NAME_MAX_LENGTH}
                 onChange={(event) => setListName(event.target.value)}
               />
-              <Button
-                variant="solid"
-                loading={isCreatingList}
-                onClick={() => {
-                  if (!isCreatingList) {
-                    void handleCreateGroupList();
-                  }
-                }}
-              >
-                共有リストを作成
-              </Button>
+              <Box sx={{ flexShrink: 0, display: 'flex', flexDirection: 'column' }}>
+                <Button type="submit" variant="solid" loading={isCreatingList}>
+                  共有リストを作成
+                </Button>
+              </Box>
             </Box>
           </CardContent>
         </Card>

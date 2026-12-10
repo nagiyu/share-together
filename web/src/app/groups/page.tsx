@@ -14,6 +14,18 @@ type GroupSummary = {
   isOwner?: boolean;
 };
 
+const GROUP_CREATE_FAILED_MESSAGE = 'グループの作成に失敗しました。';
+
+/** 名前の長さの誤りなど、何を直せばよいかを伝えるため、API の文言を取り出す。 */
+async function getApiErrorMessage(response: Response): Promise<string | null> {
+  try {
+    const data = (await response.json()) as { message?: unknown };
+    return typeof data.message === 'string' ? data.message : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function GroupsPage() {
   const [groups, setGroups] = useState<Array<GroupSummary & { memberCount: number }>>([]);
   const [selectedGroupId, setSelectedGroupId] = useState('');
@@ -125,7 +137,10 @@ export default function GroupsPage() {
           body: JSON.stringify({ name }),
         });
         if (!response.ok) {
-          throw new Error(`status: ${response.status}`);
+          const message = await getApiErrorMessage(response);
+          console.error('グループの作成に失敗しました', { status: response.status });
+          setSnackbarMessage(message ?? GROUP_CREATE_FAILED_MESSAGE);
+          return;
         }
 
         const data = (await response.json()) as { data: GroupSummary };
@@ -139,7 +154,7 @@ export default function GroupsPage() {
         setSnackbarMessage(`グループ「${name}」を作成しました。`);
       } catch (error: unknown) {
         console.error('グループの作成に失敗しました', { error });
-        setSnackbarMessage('グループの作成に失敗しました。');
+        setSnackbarMessage(GROUP_CREATE_FAILED_MESSAGE);
       }
     })();
   };

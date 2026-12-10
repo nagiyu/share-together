@@ -4,7 +4,7 @@ sources:
   - web/src/app/api/groups/[groupId]/route.ts
   - web/src/lib/api/validation.ts
   - core/src/libs/group.ts
-sources_hash: 68d40345ea97f16ee315b96ef62cf064927cd86150aec27012900de48758cd31
+sources_hash: 6451da56552dc630ee3e01ff1fd8991e326aef14a9810f29c8e4c67c96394687
 ---
 
 # グループ API
@@ -34,7 +34,8 @@ sources_hash: 68d40345ea97f16ee315b96ef62cf064927cd86150aec27012900de48758cd31
 | 条件 | 状態 | `error` |
 |---|---|---|
 | 未ログイン | 401 | `UNAUTHORIZED` |
-| 本文が JSON のオブジェクトでない、`name` が文字列でない、空白だけ、または 100 文字を超える | 400 | `VALIDATION_ERROR` |
+| 本文が JSON のオブジェクトでない | 400 | `VALIDATION_ERROR` |
+| `name` が文字列でない、空白だけ、または 100 文字を超える | 400 | `VALIDATION_ERROR` (`message` は「グループ名は1〜100文字で入力してください」) |
 | グループがない (変更・削除) | 404 | `NOT_FOUND` |
 | オーナーでない (変更・削除) | 403 | `OWNER_ONLY` |
 
