@@ -4,8 +4,8 @@ sources:
   - web/src/lib/api-error-reporting.ts
   - web/src/lib/auth/session.ts
   - web/src/lib/constants/errors.ts
-  - web/src/middleware.ts
-sources_hash: 7205f59d23f14feac55132631f9beaa3544f3fe4563b68027d2095b009f48caa
+  - web/src/proxy.ts
+sources_hash: ee76bd2552ee0da95784657389da684f0abe8ed7a641f718218e08c37c455257
 ---
 
 # API のエラー応答
@@ -26,7 +26,7 @@ Share Together の API が失敗したときに返す共通の形と、想定外
 | 状態の衝突 | 409 | 個別のコード (`ALREADY_INVITED`、`MEMBER_LIMIT_EXCEEDED`、`PERSONAL_LIST_LIMIT_EXCEEDED` など) |
 | 想定していない失敗 | 500 | `INTERNAL_SERVER_ERROR` |
 
-- ログインの確認は API のルートが自分で行う。ページを守るミドルウェアは `/api` を通さないので、未ログインの API 呼び出しはサインインへの移動ではなく 401 になる
+- ログインの確認は API のルートが自分で行う。ページを守る Proxy は `/api` を通さないので、未ログインの API 呼び出しはサインインへの移動ではなく 401 になる
 - 権限 (ロール) では判定しない。判定は「ログインしているか」と、グループの立場・リストの所有者だけである ([グループの立場](./group-role.md))
 - 想定していない失敗 (例外) は、ルートの入口で 500 に変え、状態が 500 以上のものだけを [ErrorEvent](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/specs/term/error-event.md) として Admin へ報告する (`serviceId` は `share-together`、題名は「Web API: …エラー」の形)。報告の経路は[エラー通知の経路](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/services/admin/specs/flow/error-notification.md)
 - ルートが自分で返した 400、403、404、409 は想定内なので報告しない。報告の書き込みに失敗しても応答は変わらない
