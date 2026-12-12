@@ -379,4 +379,53 @@ describe('DynamoDBTodoRepository', () => {
       await expect(repository.deleteByListId('list-1')).rejects.toThrow(DatabaseError);
     });
   });
+
+  describe('deleteCompletedByListId', () => {
+    it('完了済みのキーだけを一括削除し、件数を返す', async () => {
+      mockDocClient.send
+        .mockResolvedValueOnce({
+          Items: [
+            buildItem('a'),
+            buildItem('b', { IsCompleted: true, CompletedBy: 'user-2' }),
+            buildItem('c', { IsCompleted: true, CompletedBy: 'user-2' }),
+          ],
+        })
+        .mockResolvedValueOnce({ UnprocessedItems: {} });
+
+      await expect(repository.deleteCompletedByListId('list-1')).resolves.toBe(2);
+
+      const query = mockDocClient.send.mock.calls[0][0] as QueryCommand;
+      expect(query).toBeInstanceOf(QueryCommand);
+      expect(query.input.ExpressionAttributeValues).toEqual({
+        ':pk': 'LIST#list-1',
+        ':skPrefix': 'TODO#',
+      });
+      const batch = mockDocClient.send.mock.calls[1][0] as BatchWriteCommand;
+      expect(batch).toBeInstanceOf(BatchWriteCommand);
+      expect(batch.input.RequestItems?.[TABLE_NAME]).toEqual([
+        { DeleteRequest: { Key: { PK: 'LIST#list-1', SK: 'TODO#b' } } },
+        { DeleteRequest: { Key: { PK: 'LIST#list-1', SK: 'TODO#c' } } },
+      ]);
+    });
+
+    it('完了済みがなければ削除を発行せず 0 を返す', async () => {
+      mockDocClient.send.mockResolvedValueOnce({ Items: [buildItem('a')] });
+
+      await expect(repository.deleteCompletedByListId('list-1')).resolves.toBe(0);
+
+      expect(mockDocClient.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('Query の例外は DatabaseError に包む', async () => {
+      mockDocClient.send.mockRejectedValueOnce(new Error('接続失敗'));
+      await expect(repository.deleteCompletedByListId('list-1')).rejects.toThrow(DatabaseError);
+    });
+
+    it('一括削除の例外は DatabaseError に包む', async () => {
+      mockDocClient.send
+        .mockResolvedValueOnce({ Items: [buildItem('a', { IsCompleted: true })] })
+        .mockRejectedValueOnce(new Error('接続失敗'));
+      await expect(repository.deleteCompletedByListId('list-1')).rejects.toThrow(DatabaseError);
+    });
+  });
 });

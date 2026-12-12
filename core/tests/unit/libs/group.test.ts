@@ -531,6 +531,7 @@ describe('group library', () => {
       update: jest.fn(),
       delete: jest.fn(),
       deleteByListId: jest.fn().mockResolvedValue(undefined),
+      deleteCompletedByListId: jest.fn().mockResolvedValue(0),
     };
 
     await deleteGroupWithCascade('group-1', {

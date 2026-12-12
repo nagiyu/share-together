@@ -316,6 +316,66 @@ export function defineTodoRepositoryContract(
       });
     });
 
+    describe('deleteCompletedByListId', () => {
+      it('完了済みの ToDo だけを削除して件数を返し、未完了と他のリストは残す', async () => {
+        await repository.create(buildTodoInput({ todoId: 'todo-1' }));
+        await repository.create(
+          buildTodoInput({ todoId: 'todo-2', isCompleted: true, completedBy: 'user-2' })
+        );
+        await repository.create(
+          buildTodoInput({ todoId: 'todo-3', isCompleted: true, completedBy: 'user-2' })
+        );
+        await repository.create(
+          buildTodoInput({
+            todoId: 'other',
+            listId: 'list-2',
+            isCompleted: true,
+            completedBy: 'user-2',
+          })
+        );
+
+        const deletedCount = await repository.deleteCompletedByListId('list-1');
+
+        expect(deletedCount).toBe(2);
+        expect(todoIds(await repository.getByListId('list-1'))).toEqual(['todo-1']);
+        expect(todoIds(await repository.getByListId('list-2'))).toEqual(['other']);
+      });
+
+      it('完了済みが 0 件なら 0 を返し、何も削除しない', async () => {
+        await repository.create(buildTodoInput({ todoId: 'todo-1' }));
+
+        await expect(repository.deleteCompletedByListId('list-1')).resolves.toBe(0);
+        expect(todoIds(await repository.getByListId('list-1'))).toEqual(['todo-1']);
+      });
+
+      it('ToDo が 1 件もなくても 0 を返して成功する', async () => {
+        await expect(repository.deleteCompletedByListId('list-1')).resolves.toBe(0);
+      });
+
+      it('26 件の完了済み ToDo も全件削除する', async () => {
+        for (let index = 0; index < 26; index++) {
+          await repository.create(
+            buildTodoInput({
+              todoId: paddedTodoId(index),
+              isCompleted: true,
+              completedBy: 'user-2',
+            })
+          );
+        }
+
+        await expect(repository.deleteCompletedByListId('list-1')).resolves.toBe(26);
+        expect(await repository.getByListId('list-1')).toEqual([]);
+      });
+
+      it('旧形式の完了済み ToDo も削除する', async () => {
+        await hooks.putRawItem(buildLegacyTodoItem());
+        await repository.create(buildTodoInput());
+
+        await expect(repository.deleteCompletedByListId('list-1')).resolves.toBe(1);
+        expect(todoIds(await repository.getByListId('list-1'))).toEqual(['todo-1']);
+      });
+    });
+
     describe('旧形式のアイテム', () => {
       it('旧形式の ToDo を getById で読める', async () => {
         await hooks.putRawItem(buildLegacyTodoItem());

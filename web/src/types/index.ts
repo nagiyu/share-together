@@ -21,6 +21,7 @@ export type PersonalListsResponse = ApiSuccessResponse<{ lists: PersonalList[] }
 export type PersonalListResponse = ApiSuccessResponse<PersonalList>;
 export type TodosResponse = ApiSuccessResponse<{ todos: TodoItem[] }>;
 export type TodoResponse = ApiSuccessResponse<TodoItem>;
+export type DeletedCompletedTodosResponse = ApiSuccessResponse<{ deletedCount: number }>;
 export type GroupsResponse = ApiSuccessResponse<{ groups: Group[] }>;
 export type GroupResponse = ApiSuccessResponse<Group>;
 export type GroupMembersResponse = ApiSuccessResponse<{ members: GroupMembership[] }>;
