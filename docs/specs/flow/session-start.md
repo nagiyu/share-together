@@ -2,13 +2,14 @@
 sources:
   - web/src/app/layout.tsx
   - web/src/components/UserRegistrationInitializer.tsx
+  - web/src/lib/userRegistration.ts
   - web/src/components/LastVisitedPathController.tsx
   - web/src/lib/lastVisitedPath.ts
   - web/src/middleware.ts
   - web/src/app/api/users/route.ts
   - web/public/manifest.json
   - web/public/sw.js
-sources_hash: dfeb501dd83a2e0594de5573a96bd0c6b385366896e3cb827da2b0ca37f3ecb6
+sources_hash: 5475c53f5d4b7627fb3b68f3ea410c42d279a6528ab563d53d50a32468c2939e
 ---
 
 # 起動時の流れ (利用者登録と前回の画面の復元)
@@ -36,13 +37,14 @@ flowchart TD
 | 段階 | 内容 |
 |---|---|
 | ① 未ログイン | ミドルウェアが Auth のサインインへ送る。戻り先は開いたパスとクエリ。`/api` は対象外で、API は 401 を返す |
-| ③④ 登録 | 画面ごとに、ブラウザのセッションに印があるかを見る。なければ [ユーザー API](../api/users.md) を呼び、成功したら印を残す。失敗した場合は印を残さず、次の画面の表示で再び呼ぶ。失敗は `console.error` に出すだけで、利用者には知らせない |
+| ③④ 登録 | 画面ごとに、ブラウザのセッションに印があるかを見る。なければ [ユーザー API](../api/users.md) を呼び、成功したら印を残す。失敗した場合は印を残さず、次の画面の表示で再び呼ぶ。失敗は `console.error` に出すだけで、利用者には知らせない。呼んでいる途中にほかから登録を求められたら、API を呼び直さず、同じ完了を待たせる |
 | ⑤⑥ 復元 | セッションの最初の表示で、パスが `/` で、保存された前回の訪問先が `/` 以外ならそこへ移る (履歴は置き換える)。移るときは保存しない |
 | ⑦ 保存 | それ以外のとき、パスとクエリを 1 つの文字列にして、ブラウザに保存する (`/` で始まるものだけ)。リスト画面のクエリ (`scope`、`groupId`、`listId`) も含めて保存するので、選んでいたリストへ戻れる |
 
 - 保存先はブラウザ (端末ごと)。ほかの端末やブラウザには引き継がれない
 - 復元は、`/` を一度描いてから移る。トップ画面が一瞬見える
 - 2 回目以降の `/` (ヘッダーのタイトルを押すなど) では移らない
+- デフォルトの個人リストに頼る[リスト画面](../screen/lists.md)は、個人リスト一覧を取る前に登録を求め、その完了を待つ。初めての利用者のデフォルトの個人リストは登録の中で作られるので、待たずに取ると、まだ無いリストを探して失敗する
 
 ### PWA (manifest と Service Worker)
 
