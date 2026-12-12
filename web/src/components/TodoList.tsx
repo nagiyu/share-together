@@ -66,6 +66,9 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
   // 取得前や取得失敗時に「ToDoはまだありません」と出すと誤解を招くため、取得に成功したかを持つ。
   const [isTodosLoaded, setIsTodosLoaded] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  // 確定ボタンの連打は再描画より先に届くため、state ではなく ref で送信中を判定する。
+  const isDeletingRef = useRef(false);
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
   const fetchControllerRef = useRef<AbortController | null>(null);
 
@@ -189,11 +192,13 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
   };
 
   const handleDeleteConfirm = () => {
-    if (!pendingDeleteId || !listId || (scope === 'group' && !groupId)) {
+    if (isDeletingRef.current || !pendingDeleteId || !listId || (scope === 'group' && !groupId)) {
       return;
     }
 
     const deleteTargetId = pendingDeleteId;
+    isDeletingRef.current = true;
+    setIsDeleting(true);
     void globalThis
       .fetch(createTodosApiPath(scope, listId, groupId, deleteTargetId), {
         method: 'DELETE',
@@ -215,11 +220,16 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
         setSnackbarMessage(ERROR_MESSAGES.TODO_DELETE_FAILED_NOTICE);
       })
       .finally(() => {
+        isDeletingRef.current = false;
+        setIsDeleting(false);
         setPendingDeleteId(null);
       });
   };
 
   const handleDeleteCancel = () => {
+    if (isDeletingRef.current) {
+      return;
+    }
     setPendingDeleteId(null);
   };
 
@@ -274,6 +284,7 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
         open={pendingDeleteId !== null}
         title="ToDoを削除"
         description="このToDoを削除しますか？"
+        loading={isDeleting}
         onConfirm={handleDeleteConfirm}
         onCancel={handleDeleteCancel}
       />
