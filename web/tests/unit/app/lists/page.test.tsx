@@ -25,12 +25,16 @@ jest.mock('@/components/ListWorkspace', () => ({
   ),
 }));
 
+const REGISTRATION_COMPLETED_KEY = 'share-together:user-registration-completed';
+
 describe('ListsPage', () => {
   let originalFetch: typeof globalThis.fetch;
 
   beforeEach(() => {
     originalFetch = globalThis.fetch;
     mockUseSearchParams.mockReturnValue(new URLSearchParams());
+    // 一覧の取得を見るテストでは、ユーザー登録を済ませた状態から始める。
+    window.sessionStorage.setItem(REGISTRATION_COMPLETED_KEY, 'true');
   });
 
   afterEach(() => {
@@ -255,5 +259,72 @@ describe('ListsPage', () => {
     render(<ListsPage />);
 
     expect(await screen.findByText('ListWorkspace: default-list:shared:')).toBeInTheDocument();
+  });
+
+  describe('ユーザー登録がまだ済んでいないとき', () => {
+    beforeEach(() => {
+      window.sessionStorage.clear();
+    });
+
+    it('ユーザー登録の完了を待ってから個人リスト一覧を取る', async () => {
+      let completeRegistration: (response: Response) => void = () => {};
+      const fetchMock = jest.fn((input: string) => {
+        if (input === '/api/users') {
+          return new Promise<Response>((resolve) => {
+            completeRegistration = resolve;
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              lists: [{ listId: 'default-list', name: 'デフォルトリスト', isDefault: true }],
+            },
+          }),
+        } as Response);
+      });
+      Object.defineProperty(globalThis, 'fetch', { writable: true, value: fetchMock });
+
+      render(<ListsPage />);
+
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith('/api/users', { method: 'POST' });
+      });
+      expect(fetchMock).not.toHaveBeenCalledWith('/api/lists', expect.anything());
+      expect(screen.getByRole('status')).toHaveTextContent('リストを読み込み中です...');
+
+      await act(async () => {
+        completeRegistration({ ok: true, status: 200 } as Response);
+      });
+
+      expect(await screen.findByText('ListWorkspace: default-list:personal:')).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('ユーザー登録に失敗しても、個人リスト一覧の取得へ進む', async () => {
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      const fetchMock = jest.fn((input: string) => {
+        if (input === '/api/users') {
+          return Promise.resolve({ ok: false, status: 500 } as Response);
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            data: {
+              lists: [{ listId: 'default-list', name: 'デフォルトリスト', isDefault: true }],
+            },
+          }),
+        } as Response);
+      });
+      Object.defineProperty(globalThis, 'fetch', { writable: true, value: fetchMock });
+
+      render(<ListsPage />);
+
+      expect(await screen.findByText('ListWorkspace: default-list:personal:')).toBeInTheDocument();
+      expect(window.sessionStorage.getItem(REGISTRATION_COMPLETED_KEY)).toBeNull();
+      consoleErrorSpy.mockRestore();
+    });
   });
 });
