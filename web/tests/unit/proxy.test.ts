@@ -17,7 +17,7 @@ jest.mock('next/server', () => ({
   },
 }));
 
-import middleware, { config } from '@/middleware';
+import proxy, { config } from '@/proxy';
 import type { NextAuthRequest } from 'next-auth';
 
 function createRequest({
@@ -41,7 +41,7 @@ function createRequest({
   } as unknown as NextAuthRequest;
 }
 
-describe('middleware', () => {
+describe('proxy', () => {
   const originalEnv = process.env;
 
   beforeEach(() => {
@@ -57,7 +57,7 @@ describe('middleware', () => {
     process.env.NEXT_PUBLIC_AUTH_URL = 'https://auth.dev.nagiyu.com';
     process.env.APP_URL = 'https://share-together.dev.nagiyu.com';
 
-    const response = middleware(
+    const response = proxy(
       createRequest({
         auth: null,
         href: 'https://share-together.dev.nagiyu.com/groups?tab=all',
@@ -73,7 +73,7 @@ describe('middleware', () => {
   });
 
   it('認証済みユーザーはそのまま通過する', () => {
-    const response = middleware(
+    const response = proxy(
       createRequest({
         auth: { user: { id: 'user-1' } },
         href: 'https://share-together.dev.nagiyu.com/',
@@ -88,7 +88,7 @@ describe('middleware', () => {
   it('SKIP_AUTH_CHECK=true の場合は未認証でも通過する', () => {
     process.env.SKIP_AUTH_CHECK = 'true';
 
-    const response = middleware(
+    const response = proxy(
       createRequest({
         auth: null,
         href: 'https://share-together.dev.nagiyu.com/groups',
@@ -105,7 +105,7 @@ describe('middleware', () => {
     delete process.env.NEXTAUTH_URL;
     const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    const response = middleware(
+    const response = proxy(
       createRequest({
         auth: null,
         href: 'https://share-together.dev.nagiyu.com/groups',
@@ -132,7 +132,7 @@ describe('middleware', () => {
     process.env.NEXT_PUBLIC_AUTH_URL = 'https://auth.dev.nagiyu.com';
     delete process.env.APP_URL;
 
-    const response = middleware(
+    const response = proxy(
       createRequest({
         auth: null,
         href: 'https://localhost:3000/groups?tab=all',

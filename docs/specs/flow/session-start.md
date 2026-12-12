@@ -5,11 +5,11 @@ sources:
   - web/src/lib/userRegistration.ts
   - web/src/components/LastVisitedPathController.tsx
   - web/src/lib/lastVisitedPath.ts
-  - web/src/middleware.ts
+  - web/src/proxy.ts
   - web/src/app/api/users/route.ts
   - web/public/manifest.json
   - web/public/sw.js
-sources_hash: 5475c53f5d4b7627fb3b68f3ea410c42d279a6528ab563d53d50a32468c2939e
+sources_hash: 93eda67be05cc4d0f1bc69d898d1ca6d9a4656dc8ab87b9a93fcbc3779abf539
 ---
 
 # 起動時の流れ (利用者登録と前回の画面の復元)
@@ -36,7 +36,7 @@ flowchart TD
 
 | 段階 | 内容 |
 |---|---|
-| ① 未ログイン | ミドルウェアが Auth のサインインへ送る。戻り先は開いたパスとクエリ。`/api` は対象外で、API は 401 を返す |
+| ① 未ログイン | Proxy が Auth のサインインへ送る。戻り先は開いたパスとクエリ。`/api` は対象外で、API は 401 を返す |
 | ③④ 登録 | 画面ごとに、ブラウザのセッションに印があるかを見る。なければ [ユーザー API](../api/users.md) を呼び、成功したら印を残す。失敗した場合は印を残さず、次の画面の表示で再び呼ぶ。失敗は `console.error` に出すだけで、利用者には知らせない。呼んでいる途中にほかから登録を求められたら、API を呼び直さず、同じ完了を待たせる |
 | ⑤⑥ 復元 | セッションの最初の表示で、パスが `/` で、保存された前回の訪問先が `/` 以外ならそこへ移る (履歴は置き換える)。移るときは保存しない |
 | ⑦ 保存 | それ以外のとき、パスとクエリを 1 つの文字列にして、ブラウザに保存する (`/` で始まるものだけ)。リスト画面のクエリ (`scope`、`groupId`、`listId`) も含めて保存するので、選んでいたリストへ戻れる |
@@ -68,7 +68,7 @@ Service Worker (`/sw.js`) の挙動。
 | GET 以外 | キャッシュせず、そのままネットワークへ渡す |
 
 - Push 通知は持たない (`push` のイベントは扱わない)
-- `/manifest.json`、2 つのアイコン、`/sw.js` は、ログインの判定 (ミドルウェア) の対象外
+- `/manifest.json`、2 つのアイコン、`/sw.js` は、ログインの判定 (Proxy) の対象外
 - 登録の部品の挙動は nagiyu/nagiyu-react の `docs/push-subscription.md` にある。Share Together は再購読を使わず、登録だけをする
 - Service Worker を経由した通信は、E2E で扱いにくい ([E2E の規約](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/rules/e2e.md))
 
@@ -92,5 +92,5 @@ flowchart TD
 - `/` も保存する。トップ画面で離れたときは、次回もトップ画面から始められる
 - 復元から `/` を除く条件は復元の側に閉じ、保存の側は `/` で始まるかだけを見る
 - 復元は `/` を描いてから移るので、トップ画面が一瞬見える。描画を止めるには effect の中で状態を更新することになり、React のルール (`react-hooks/set-state-in-effect`) に合わない。PWA の起動で一瞬見えるだけなので許す
-- Cookie とミドルウェアで描画の前に移す方式は採らない。一瞬見えるのを避けられるが、Cookie が毎回のリクエストに乗る。Cookie は、サーバー側の描画で値が決まっている必要があるもの (認証など) に限る方針に合わない
+- Cookie と Proxy で描画の前に移す方式は採らない。一瞬見えるのを避けられるが、Cookie が毎回のリクエストに乗る。Cookie は、サーバー側の描画で値が決まっている必要があるもの (認証など) に限る方針に合わない
 - サーバー側 (DB) に保存する方式は採らない。端末をまたいで引き継げるが、そこまでは求めていない
