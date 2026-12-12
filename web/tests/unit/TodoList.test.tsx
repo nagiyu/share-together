@@ -452,6 +452,192 @@ describe('TodoList', () => {
     expect(screen.getByText('API ToDo 2')).toBeInTheDocument();
   });
 
+  describe('完了の切り替え', () => {
+    const mockFetch = (fetchMock: jest.Mock) => {
+      Object.defineProperty(globalThis, 'fetch', { writable: true, value: fetchMock });
+      Object.defineProperty(window, 'fetch', { writable: true, value: fetchMock });
+    };
+    const listResponse = {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        data: { todos: [{ todoId: 'api-todo-1', title: 'API ToDo 1', isCompleted: false }] },
+      }),
+    } as Response;
+    const todoResponse = (isCompleted: boolean) =>
+      ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: { todoId: 'api-todo-1', title: 'API ToDo 1', isCompleted },
+        }),
+      }) as Response;
+    const putBodies = (fetchMock: jest.Mock) =>
+      fetchMock.mock.calls
+        .filter(([, init]) => (init as RequestInit | undefined)?.method === 'PUT')
+        .map(([, init]) => (init as RequestInit).body);
+    const getCheckbox = () => screen.getByRole('checkbox', { name: 'API ToDo 1の完了チェック' });
+
+    it('押したときに、応答を待たずにチェックを切り替える', async () => {
+      let resolvePut: ((value: Response) => void) | undefined;
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce(listResponse)
+        .mockImplementationOnce(
+          () =>
+            new Promise<Response>((resolve) => {
+              resolvePut = resolve;
+            })
+        );
+      mockFetch(fetchMock);
+
+      render(<TodoList listId="api-list" />);
+      await waitFor(() => {
+        expect(screen.getByText('API ToDo 1')).toBeInTheDocument();
+      });
+
+      fireEvent.click(getCheckbox());
+
+      expect(getCheckbox()).toBeChecked();
+      await waitFor(() => {
+        expect(putBodies(fetchMock)).toEqual([JSON.stringify({ isCompleted: true })]);
+      });
+      resolvePut?.(todoResponse(true));
+      await waitFor(() => {
+        expect(getCheckbox()).toBeChecked();
+      });
+    });
+
+    it('応答の前にもう一度押すと、未完了に戻し、押した順に 1 つずつ送る', async () => {
+      const resolvers: Array<(value: Response) => void> = [];
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce(listResponse)
+        .mockImplementation(
+          () =>
+            new Promise<Response>((resolve) => {
+              resolvers.push(resolve);
+            })
+        );
+      mockFetch(fetchMock);
+
+      render(<TodoList listId="api-list" />);
+      await waitFor(() => {
+        expect(screen.getByText('API ToDo 1')).toBeInTheDocument();
+      });
+
+      fireEvent.click(getCheckbox());
+      fireEvent.click(getCheckbox());
+
+      expect(getCheckbox()).not.toBeChecked();
+      await waitFor(() => {
+        expect(putBodies(fetchMock)).toHaveLength(1);
+      });
+      // 1 つ目の応答が返るまで、2 つ目は送らない
+      expect(putBodies(fetchMock)).toEqual([JSON.stringify({ isCompleted: true })]);
+
+      resolvers[0]?.(todoResponse(true));
+      await waitFor(() => {
+        expect(putBodies(fetchMock)).toHaveLength(2);
+      });
+      expect(putBodies(fetchMock)[1]).toBe(JSON.stringify({ isCompleted: false }));
+      // 後に押した分を待っている間は、1 つ目の応答で画面を戻さない
+      expect(getCheckbox()).not.toBeChecked();
+
+      resolvers[1]?.(todoResponse(false));
+      await waitFor(() => {
+        expect(getCheckbox()).not.toBeChecked();
+      });
+    });
+
+    it('最後の送信が失敗したときは、サーバーで最後に確かめた値に戻す', async () => {
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const resolvers: Array<(value: Response) => void> = [];
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce(listResponse)
+        .mockImplementation(
+          () =>
+            new Promise<Response>((resolve) => {
+              resolvers.push(resolve);
+            })
+        );
+      mockFetch(fetchMock);
+
+      render(<TodoList listId="api-list" />);
+      await waitFor(() => {
+        expect(screen.getByText('API ToDo 1')).toBeInTheDocument();
+      });
+
+      fireEvent.click(getCheckbox());
+      fireEvent.click(getCheckbox());
+      await waitFor(() => {
+        expect(resolvers).toHaveLength(1);
+      });
+      resolvers[0]?.(todoResponse(true));
+      await waitFor(() => {
+        expect(resolvers).toHaveLength(2);
+      });
+      resolvers[1]?.({ ok: false, status: 500 } as Response);
+
+      await waitFor(() => {
+        expect(screen.getByText('ToDoの更新に失敗しました。')).toBeInTheDocument();
+      });
+      expect(getCheckbox()).toBeChecked();
+      consoleErrorSpy.mockRestore();
+    });
+
+    it('途中の送信が失敗しても、後に押した分を送り、その応答を画面に出す', async () => {
+      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const resolvers: Array<(value: Response) => void> = [];
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce(listResponse)
+        .mockImplementation(
+          () =>
+            new Promise<Response>((resolve) => {
+              resolvers.push(resolve);
+            })
+        );
+      mockFetch(fetchMock);
+
+      render(<TodoList listId="api-list" />);
+      await waitFor(() => {
+        expect(screen.getByText('API ToDo 1')).toBeInTheDocument();
+      });
+
+      fireEvent.click(getCheckbox());
+      fireEvent.click(getCheckbox());
+      fireEvent.click(getCheckbox());
+      expect(getCheckbox()).toBeChecked();
+
+      await waitFor(() => {
+        expect(resolvers).toHaveLength(1);
+      });
+      resolvers[0]?.({ ok: false, status: 500 } as Response);
+      await waitFor(() => {
+        expect(resolvers).toHaveLength(2);
+      });
+      resolvers[1]?.(todoResponse(false));
+      await waitFor(() => {
+        expect(resolvers).toHaveLength(3);
+      });
+      expect(getCheckbox()).toBeChecked();
+      resolvers[2]?.(todoResponse(true));
+
+      await waitFor(() => {
+        expect(screen.getByText('ToDoの更新に失敗しました。')).toBeInTheDocument();
+      });
+      expect(getCheckbox()).toBeChecked();
+      expect(putBodies(fetchMock)).toEqual([
+        JSON.stringify({ isCompleted: true }),
+        JSON.stringify({ isCompleted: false }),
+        JSON.stringify({ isCompleted: true }),
+      ]);
+      consoleErrorSpy.mockRestore();
+    });
+  });
+
   describe('操作失敗時の通知', () => {
     const mockFetch = (fetchMock: jest.Mock) => {
       Object.defineProperty(globalThis, 'fetch', { writable: true, value: fetchMock });
