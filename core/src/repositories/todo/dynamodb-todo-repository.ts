@@ -97,4 +97,40 @@ export class DynamoDBTodoRepository implements TodoRepository {
       )
     );
   }
+
+  public async deleteCompletedByListId(listId: string): Promise<number> {
+    const items = await withDatabaseError(() =>
+      queryAllItems(this.docClient, {
+        TableName: this.tableName,
+        KeyConditionExpression: '#pk = :pk AND begins_with(#sk, :skPrefix)',
+        ExpressionAttributeNames: {
+          '#pk': 'PK',
+          '#sk': 'SK',
+        },
+        ExpressionAttributeValues: {
+          ':pk': buildTodoPk(listId),
+          ':skPrefix': TODO_SK_PREFIX,
+        },
+      })
+    );
+
+    // 旧形式のアイテムは属性名が異なり FilterExpression では拾えないため、Mapper で読んでから絞り込む
+    const completedItems = items.filter(
+      (item) => this.mapper.toEntity(item as Record<string, unknown>).isCompleted
+    );
+    if (completedItems.length === 0) {
+      return 0;
+    }
+
+    await withDatabaseError(() =>
+      batchWriteAll(
+        this.docClient,
+        this.tableName,
+        completedItems.map((item) => ({
+          DeleteRequest: { Key: { PK: item['PK'], SK: item['SK'] } },
+        }))
+      )
+    );
+    return completedItems.length;
+  }
 }

@@ -452,6 +452,148 @@ describe('TodoList', () => {
     expect(screen.getByText('API ToDo 2')).toBeInTheDocument();
   });
 
+  describe('完了済みの一括削除', () => {
+    const mockFetch = (fetchMock: jest.Mock) => {
+      Object.defineProperty(globalThis, 'fetch', { writable: true, value: fetchMock });
+      Object.defineProperty(window, 'fetch', { writable: true, value: fetchMock });
+    };
+    const todosResponse = (
+      todos: Array<{ todoId: string; title: string; isCompleted: boolean }>
+    ): Response =>
+      ({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { todos } }),
+      }) as Response;
+    const mixedTodos = [
+      { todoId: 'todo-1', title: '未完了 ToDo', isCompleted: false },
+      { todoId: 'todo-2', title: '完了 ToDo 1', isCompleted: true },
+      { todoId: 'todo-3', title: '完了 ToDo 2', isCompleted: true },
+    ];
+    let consoleErrorSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      consoleErrorSpy.mockRestore();
+    });
+
+    it('完了済みが 0 件のときはボタンを無効にする', async () => {
+      mockFetch(
+        jest
+          .fn()
+          .mockResolvedValue(
+            todosResponse([{ todoId: 'todo-1', title: '未完了 ToDo', isCompleted: false }])
+          )
+      );
+
+      render(<TodoList listId="api-list" />);
+
+      expect(await screen.findByText('未完了 ToDo')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '完了済みを削除' })).toBeDisabled();
+    });
+
+    it('件数を確認してから個人リストの完了済みを削除し、一覧を読み直す', async () => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce(todosResponse(mixedTodos))
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({ data: { deletedCount: 2 } }),
+        } as Response)
+        .mockResolvedValueOnce(todosResponse([mixedTodos[0]]));
+      mockFetch(fetchMock);
+
+      render(<TodoList listId="api-list" />);
+
+      expect(await screen.findByText('完了 ToDo 1')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '完了済みを削除' }));
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByText('完了済みのToDo 2件を削除しますか？')).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole('button', { name: '削除' }));
+
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith('/api/lists/api-list/todos/completed', {
+          method: 'DELETE',
+        });
+      });
+      await waitFor(() => {
+        expect(screen.queryByText('完了 ToDo 1')).not.toBeInTheDocument();
+      });
+      expect(screen.getByText('未完了 ToDo')).toBeInTheDocument();
+      expect(screen.getByText('完了済みのToDoを削除しました。')).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+
+    it('共有リストではグループ配下の API を呼ぶ', async () => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce(todosResponse(mixedTodos))
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          json: async () => ({ data: { deletedCount: 2 } }),
+        } as Response)
+        .mockResolvedValueOnce(todosResponse([mixedTodos[0]]));
+      mockFetch(fetchMock);
+
+      render(<TodoList scope="group" groupId="group-1" listId="list-1" />);
+
+      expect(await screen.findByText('完了 ToDo 1')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '完了済みを削除' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '削除' }));
+
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalledWith('/api/groups/group-1/lists/list-1/todos/completed', {
+          method: 'DELETE',
+        });
+      });
+      expect(await screen.findByText('完了済みのToDoを削除しました。')).toBeInTheDocument();
+    });
+
+    it('キャンセルすると API を呼ばない', async () => {
+      const fetchMock = jest.fn().mockResolvedValue(todosResponse(mixedTodos));
+      mockFetch(fetchMock);
+
+      render(<TodoList listId="api-list" />);
+
+      expect(await screen.findByText('完了 ToDo 1')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '完了済みを削除' }));
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: 'キャンセル' })
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('失敗したときは Snackbar で通知し、一覧を変更しない', async () => {
+      const fetchMock = jest
+        .fn()
+        .mockResolvedValueOnce(todosResponse(mixedTodos))
+        .mockResolvedValueOnce({ ok: false, status: 500 } as Response);
+      mockFetch(fetchMock);
+
+      render(<TodoList listId="api-list" />);
+
+      expect(await screen.findByText('完了 ToDo 1')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: '完了済みを削除' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '削除' }));
+
+      expect(await screen.findByText('完了済みのToDoの削除に失敗しました。')).toBeInTheDocument();
+      expect(screen.getByText('完了 ToDo 1')).toBeInTheDocument();
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        '完了済みToDo一括削除 API の実行に失敗しました',
+        expect.objectContaining({ listId: 'api-list' })
+      );
+    });
+  });
+
   describe('操作失敗時の通知', () => {
     const mockFetch = (fetchMock: jest.Mock) => {
       Object.defineProperty(globalThis, 'fetch', { writable: true, value: fetchMock });

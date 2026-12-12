@@ -54,6 +54,16 @@ export class InMemoryTodoRepository implements TodoRepository {
     }
   }
 
+  public async deleteCompletedByListId(listId: string): Promise<number> {
+    const completedItems = this.queryByListId(listId).filter(
+      (item) => this.mapper.toEntity(item).isCompleted
+    );
+    for (const item of completedItems) {
+      this.tableStore.delete(String(item['PK']), String(item['SK']));
+    }
+    return completedItems.length;
+  }
+
   private queryByListId(listId: string): Record<string, unknown>[] {
     const items = this.tableStore.queryAll({
       pk: buildTodoPk(listId),
