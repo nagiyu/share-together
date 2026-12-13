@@ -345,6 +345,67 @@ describe('TodoList', () => {
     expect(screen.getByText('API ToDo 2')).toBeInTheDocument();
   });
 
+  it('削除の確定を 2 回押しても DELETE は 1 回だけ送り、処理中はダイアログのボタンを無効にする', async () => {
+    let resolveDeleteRequest: ((value: Response) => void) | undefined;
+    const deleteRequestPromise = new Promise<Response>((resolve) => {
+      resolveDeleteRequest = resolve;
+    });
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            todos: [{ todoId: 'api-todo-1', title: 'API ToDo 1', isCompleted: false }],
+          },
+        }),
+      } as Response)
+      .mockImplementationOnce(() => deleteRequestPromise)
+      .mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ data: { todos: [] } }),
+      } as Response);
+    Object.defineProperty(globalThis, 'fetch', {
+      writable: true,
+      value: fetchMock,
+    });
+    Object.defineProperty(window, 'fetch', {
+      writable: true,
+      value: fetchMock,
+    });
+
+    render(<TodoList listId="api-list" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('API ToDo 1')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '削除' }));
+    const dialog = screen.getByRole('dialog');
+    const confirmButton = within(dialog).getByRole('button', { name: '削除' });
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
+
+    const deleteCalls = () =>
+      fetchMock.mock.calls.filter(
+        ([, init]) => (init as RequestInit | undefined)?.method === 'DELETE'
+      );
+    expect(deleteCalls()).toHaveLength(1);
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'キャンセル' })).toBeDisabled();
+    });
+
+    resolveDeleteRequest?.({ ok: true, status: 204 } as Response);
+
+    await waitFor(() => {
+      expect(screen.getByText('ToDoを削除しました。')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('ToDoの削除に失敗しました。')).not.toBeInTheDocument();
+    expect(deleteCalls()).toHaveLength(1);
+  });
+
   it('ToDo 編集時に API を呼び出す', async () => {
     const fetchMock = jest
       .fn()
