@@ -101,7 +101,7 @@ ToDo の操作 (個人も共有も同じ)。
 
 ### 個人リスト
 
-リストを指定せずに開いた状態。デフォルトリストが開く。完了した ToDo には取り消し線が付く。
+リストを指定せずに開いた状態。デフォルトリストが開く。完了した ToDo には取り消し線が付く。一覧の下に「完了済みを削除」が出る。
 
 | スマホ | PC |
 |---|---|
@@ -130,6 +130,14 @@ ToDo の操作 (個人も共有も同じ)。
 | スマホ | PC |
 |---|---|
 | ![ToDo の削除の確認 (スマホ)](../../images/screen/lists-todo-delete-dialog-mobile.png) | ![ToDo の削除の確認 (PC)](../../images/screen/lists-todo-delete-dialog-desktop.png) |
+
+### 完了済みの ToDo の一括削除の確認
+
+消す件数を入れた確認を出す。
+
+| スマホ | PC |
+|---|---|
+| ![完了済みの ToDo の一括削除の確認 (スマホ)](../../images/screen/lists-todo-delete-completed-dialog-mobile.png) | ![完了済みの ToDo の一括削除の確認 (PC)](../../images/screen/lists-todo-delete-completed-dialog-desktop.png) |
 
 ### 個人リストの作成
 
