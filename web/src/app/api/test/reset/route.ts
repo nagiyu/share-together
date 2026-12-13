@@ -6,7 +6,9 @@ import type {
   CreateTodoItemInput,
   CreateUserInput,
 } from '@nagiyu/share-together-core';
+import { EntityAlreadyExistsError, InvalidEntityDataError } from '@nagiyu/aws';
 import { NextResponse } from 'next/server';
+import { createValidationErrorResponse } from '@/lib/api/responses';
 import { getSessionOrUnauthorized } from '@/lib/auth/session';
 import { ERROR_MESSAGES } from '@/lib/constants/errors';
 import {
@@ -31,14 +33,44 @@ function isTestMode(): boolean {
   return process.env.USE_IN_MEMORY_DB === 'true';
 }
 
-async function parseSeedData(request: Request): Promise<ResetSeedData> {
+const SEED_KEYS = [
+  'users',
+  'groups',
+  'memberships',
+  'personalLists',
+  'groupLists',
+  'todos',
+] as const satisfies readonly (keyof ResetSeedData)[];
+
+function isResetSeedData(value: unknown): value is ResetSeedData {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return SEED_KEYS.every((key) => record[key] === undefined || Array.isArray(record[key]));
+}
+
+/**
+ * 本文を読む。空にする前に呼び、本文が不正なら空にせずに 400 を返せるようにする。
+ *
+ * @returns 本文が不正なときは null
+ */
+async function parseSeedData(request: Request): Promise<ResetSeedData | null> {
   const contentLength = request.headers.get('content-length');
   if (!contentLength || contentLength === '0') {
     return {};
   }
 
-  const body = (await request.json()) as ResetSeedData;
-  return body ?? {};
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return null;
+  }
+  if (body === null) {
+    return {};
+  }
+  return isResetSeedData(body) ? body : null;
 }
 
 async function seedInMemoryData(seedData: ResetSeedData): Promise<void> {
@@ -81,10 +113,21 @@ async function handleReset(request?: Request): Promise<NextResponse> {
     return sessionOrUnauthorized;
   }
 
+  const seedData = request ? await parseSeedData(request) : {};
+  if (seedData === null) {
+    return createValidationErrorResponse();
+  }
+
   resetInMemoryRepositories();
-  if (request) {
-    const seedData = await parseSeedData(request);
+  try {
     await seedInMemoryData(seedData);
+  } catch (error) {
+    // 途中まで入った seed を残すと、次のテストが半端なデータの上で動くため、空に戻す
+    resetInMemoryRepositories();
+    if (error instanceof EntityAlreadyExistsError || error instanceof InvalidEntityDataError) {
+      return createValidationErrorResponse();
+    }
+    throw error;
   }
 
   return NextResponse.json({ data: { success: true } });
