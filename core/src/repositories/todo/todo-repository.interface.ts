@@ -16,4 +16,6 @@ export interface TodoRepository {
   delete(listId: string, todoId: string): Promise<void>;
   /** リスト内の ToDo をすべて削除する。1 件もなくても成功する */
   deleteByListId(listId: string): Promise<void>;
+  /** リスト内の完了済みの ToDo をすべて削除し、削除した件数を返す。1 件もなくても成功する */
+  deleteCompletedByListId(listId: string): Promise<number>;
 }

@@ -77,6 +77,13 @@ export class TodoService {
     await this.todoRepository.delete(listId, todoId);
   }
 
+  /** 完了済みの ToDo をまとめて削除し、削除した件数を返す */
+  public async deleteCompletedTodos(listId: string): Promise<number> {
+    this.assertRequiredValue(listId, ERROR_MESSAGES.LIST_ID_REQUIRED);
+
+    return this.todoRepository.deleteCompletedByListId(listId);
+  }
+
   private assertRequiredValue(value: string, errorMessage: string): void {
     if (value.trim().length === 0) {
       throw new InvalidInputError(errorMessage);

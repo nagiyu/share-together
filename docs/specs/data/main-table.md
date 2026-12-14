@@ -12,7 +12,7 @@ sources:
   - core/src/repositories/list/dynamodb-list-repository.ts
   - core/src/repositories/todo/dynamodb-todo-repository.ts
   - core/src/repositories/group/dynamodb-group-repository.ts
-sources_hash: eca76f7cd4e06964b262915bcf50ec81123aa16feebaf4162e99a984c732e542
+sources_hash: 7d7ddfbcb7fb2368d705aae85c7b95b9cc638cc729ccf46ee577a408e024ec27
 ---
 
 # Share Together のテーブル

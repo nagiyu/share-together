@@ -167,6 +167,12 @@ const lists: Scenario = {
       .click();
     await shotDialog(ctx, 'todo-delete-dialog');
 
+    // 完了済みの ToDo の一括削除の確認
+    await page.keyboard.press('Escape');
+    await dialog(page).waitFor({ state: 'detached' });
+    await exactButton(page, '完了済みを削除').click();
+    await shotDialog(ctx, 'todo-delete-completed-dialog');
+
     // 個人リストの作成・名前の変更・削除のダイアログ
     await page.keyboard.press('Escape');
     await dialog(page).waitFor({ state: 'detached' });
