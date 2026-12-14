@@ -9,6 +9,10 @@ import type { TodoItem as TodoItemType } from '@/types';
 /** サーバー側 (core の ToDo タイトル検証) の上限と同じ値。超過分は API で拒否されるため入力時点で制限する。 */
 const TODO_TITLE_MAX_LENGTH = 200;
 
+/** @nagiyu/ui の Button の高さ (上下の余白 8px と 1 行分)。タイトルの 1 行目とチェックボックスを、この高さの中央にそろえる。 */
+const BUTTON_HEIGHT = 40;
+const TITLE_LINE_HEIGHT = 24;
+
 type TodoItemProps = {
   todo: Pick<TodoItemType, 'todoId' | 'title' | 'isCompleted'>;
   onToggleComplete?: (todoId: string) => void;
@@ -72,59 +76,82 @@ export function TodoItem({ todo, onToggleComplete, onDelete, onUpdate }: TodoIte
 
   return (
     <ListItem disablePadding>
-      <Box
-        sx={{ position: 'relative', display: 'flex', alignItems: 'center', width: '100%', gap: 1 }}
-      >
-        <Checkbox
-          checked={todo.isCompleted}
-          onChange={() => onToggleComplete?.(todo.todoId)}
-          aria-label={`${todo.title}の完了チェック`}
-        />
-        {isEditing ? (
-          <TextField
-            label="タイトルを編集"
-            value={editingTitle}
-            onChange={(event) => setEditingTitle(event.target.value)}
-            size="sm"
-            maxLength={TODO_TITLE_MAX_LENGTH}
-            fullWidth
-            onKeyDown={handleEditKeyDown}
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', width: '100%', gap: 1 }}>
+        {/* タイトルが折り返しても、チェックボックスを 1 行目 (ボタンと同じ高さ) の中央にそろえる */}
+        <Box sx={{ display: 'flex', alignItems: 'center', flex: 'none', height: BUTTON_HEIGHT }}>
+          <Checkbox
+            checked={todo.isCompleted}
+            onChange={() => onToggleComplete?.(todo.todoId)}
+            aria-label={`${todo.title}の完了チェック`}
           />
-        ) : (
-          <Typography
-            component="span"
-            sx={{
-              flexGrow: 1,
-              // 空白の無い長いタイトルが編集・削除ボタンを押し出さないよう、任意の位置で折り返す
-              overflowWrap: 'anywhere',
-              textDecoration: todo.isCompleted ? 'line-through' : 'none',
-              color: todo.isCompleted ? 'text.secondary' : 'text.primary',
-            }}
-          >
-            {todo.title}
-          </Typography>
-        )}
-        {isEditing ? (
-          <>
-            <Button variant="ghost" onClick={handleEditCancel}>
-              キャンセル
-            </Button>
-            <Button
-              variant="solid"
-              onClick={() => void handleEditSave()}
-              disabled={isEditingTitleEmpty}
+        </Box>
+        {/* 狭い幅でボタンに幅を取られてタイトルや編集欄が潰れないよう、収まらなければボタンを次の行へ送る */}
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            // 編集中のボタンを、ラベルではなく入力欄の高さにそろえる
+            alignItems: 'flex-end',
+            flex: 1,
+            minWidth: 0,
+            columnGap: 1,
+          }}
+        >
+          {isEditing ? (
+            // 編集欄が十分な幅を持てないときは、ボタンを並べずに行の幅いっぱいを使う
+            <Box sx={{ flex: '1 1 16rem', minWidth: 0 }}>
+              <TextField
+                label="タイトルを編集"
+                value={editingTitle}
+                onChange={(event) => setEditingTitle(event.target.value)}
+                size="sm"
+                maxLength={TODO_TITLE_MAX_LENGTH}
+                fullWidth
+                onKeyDown={handleEditKeyDown}
+              />
+            </Box>
+          ) : (
+            <Typography
+              component="span"
+              sx={{
+                flex: '1 1 auto',
+                minWidth: 0,
+                // 1 行の高さをボタンにそろえ、1 行目の中央をチェックボックスとボタンに合わせる
+                paddingBlock: `${(BUTTON_HEIGHT - TITLE_LINE_HEIGHT) / 2}px`,
+                lineHeight: `${TITLE_LINE_HEIGHT}px`,
+                // 空白の無い長いタイトルが編集・削除ボタンを押し出さないよう、任意の位置で折り返す
+                overflowWrap: 'anywhere',
+                textDecoration: todo.isCompleted ? 'line-through' : 'none',
+                color: todo.isCompleted ? 'text.secondary' : 'text.primary',
+              }}
             >
-              保存
+              {todo.title}
+            </Typography>
+          )}
+          <Box sx={{ display: 'flex', flex: 'none', gap: 1, marginLeft: 'auto' }}>
+            {isEditing ? (
+              <>
+                <Button variant="ghost" onClick={handleEditCancel}>
+                  キャンセル
+                </Button>
+                <Button
+                  variant="solid"
+                  onClick={() => void handleEditSave()}
+                  disabled={isEditingTitleEmpty}
+                >
+                  保存
+                </Button>
+              </>
+            ) : (
+              <Button variant="ghost" onClick={handleEditStart}>
+                編集
+              </Button>
+            )}
+            <Button variant="ghost" color="danger" onClick={() => onDelete?.(todo.todoId)}>
+              削除
             </Button>
-          </>
-        ) : (
-          <Button variant="ghost" onClick={handleEditStart}>
-            編集
-          </Button>
-        )}
-        <Button variant="ghost" color="danger" onClick={() => onDelete?.(todo.todoId)}>
-          削除
-        </Button>
+          </Box>
+        </Box>
       </Box>
     </ListItem>
   );
