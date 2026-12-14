@@ -1,6 +1,7 @@
 ---
 sources:
   - web/src/app/lists/page.tsx
+  - web/src/lib/userRegistration.ts
   - web/src/components/ListWorkspace.tsx
   - web/src/components/ListSidebar.tsx
   - web/src/components/TodoList.tsx
@@ -9,7 +10,7 @@ sources:
   - web/src/components/CreateItemDialog.tsx
   - web/src/lib/listsQuery.ts
   - web/src/lib/constants/errors.ts
-sources_hash: b06026fea49946ad9c7676fbbfb9b5cb5b40c96a48f27880059f98abb5958471
+sources_hash: e81fd45ff85f6d0829cc8871862f73164cb00616e61f44bb021ba6d8803409a8
 ---
 
 # リスト画面
@@ -29,6 +30,7 @@ sources_hash: b06026fea49946ad9c7676fbbfb9b5cb5b40c96a48f27880059f98abb5958471
 
 - クエリは開いたときの 1 回だけ読む。そのあと利用者が選び直すと、画面は選んだ内容を URL のクエリへ書き戻す (履歴は増やさない)。自動の補正では書き戻さない
 - 個人リストは、`listId` が自分の個人リストにあればそれを、なければデフォルトリストを開く。個人リスト一覧の取得に失敗したときは、`listId` があればそのまま開く
+- 個人リスト一覧は、利用者の登録 ([起動時の流れ](../flow/session-start.md)) が終わってから取る。初めての利用者のデフォルトリストは登録の中で作られるためである。登録に失敗しても、一覧の取得へ進む
 - 共有リストで `listId` があれば、それをそのまま初期の選択にする。グループと突き合わせて、選んだグループの先頭のリストへ補正する (そのグループになければ、一致するグループか先頭のグループを選ぶ)
 - `groupId` のグループが参加しているグループに無いときは、URL を書き戻さない代わりに、右側の上に「指定されたグループを開けませんでした。参加しているグループを表示しています。」の帯を出す。利用者が選び直すと消す
 

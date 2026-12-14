@@ -5,6 +5,7 @@ import { Box, Typography } from '@mui/material';
 import { useSearchParams } from 'next/navigation';
 import { ListWorkspace } from '@/components/ListWorkspace';
 import { parseListsQuery } from '@/lib/listsQuery';
+import { ensureUserRegistered } from '@/lib/userRegistration';
 import type { PersonalListsResponse } from '@/types';
 
 const LISTS_PAGE_MESSAGES = {
@@ -57,8 +58,9 @@ function ListsPageContent() {
 
     const controller = new AbortController();
 
-    void globalThis
-      .fetch('/api/lists', { signal: controller.signal })
+    // 初めて使う人のデフォルトの個人リストは、ユーザー登録の中で作られる。登録より先に一覧を取ると、まだ無い。
+    void ensureUserRegistered()
+      .then(() => globalThis.fetch('/api/lists', { signal: controller.signal }))
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(`status: ${response.status}`);

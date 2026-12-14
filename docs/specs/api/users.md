@@ -3,7 +3,8 @@ sources:
   - web/src/app/api/users/route.ts
   - web/src/lib/auth/session.ts
   - web/src/components/UserRegistrationInitializer.tsx
-sources_hash: fd413c16f16e25029b7f76012a4c59072fb0517f45dc1907e3a78656a8b0cab5
+  - web/src/lib/userRegistration.ts
+sources_hash: 8dd1d4cf24ac9eb3ea41af272ed0ed4682f76d5c64ba7c9207227d56a0525c16
 ---
 
 # ユーザー API
@@ -39,6 +40,7 @@ sources_hash: fd413c16f16e25029b7f76012a4c59072fb0517f45dc1907e3a78656a8b0cab5
 ```mermaid
 flowchart TD
     L[全画面のレイアウト<br/>ブラウザのセッションごとに 1 回] --> A[ユーザー API]
+    R[リスト画面<br/>個人リスト一覧を取る前に完了を待つ] --> A
     A --> U[(ユーザー)]
     A -->|初回のみ| P[(デフォルトの個人リスト)]
 ```
