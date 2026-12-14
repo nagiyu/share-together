@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { List, Paper, Snackbar, Stack, Typography } from '@mui/material';
-import { ConfirmDialog } from '@nagiyu/ui';
+import { Button, ConfirmDialog } from '@nagiyu/ui';
 import { TodoForm } from '@/components/TodoForm';
 import { TodoItem } from '@/components/TodoItem';
 import type { TodoResponse, TodosResponse } from '@/types';
@@ -16,6 +16,8 @@ const ERROR_MESSAGES = {
   TODO_UPDATE_FAILED_NOTICE: 'ToDoの更新に失敗しました。',
   TODO_DELETE_FAILED: 'ToDo 削除 API の実行に失敗しました',
   TODO_DELETE_FAILED_NOTICE: 'ToDoの削除に失敗しました。',
+  COMPLETED_TODOS_DELETE_FAILED: '完了済みToDo一括削除 API の実行に失敗しました',
+  COMPLETED_TODOS_DELETE_FAILED_NOTICE: '完了済みのToDoの削除に失敗しました。',
   TODOS_FETCH_FAILED_NOTICE: 'ToDo一覧の取得に失敗しました。',
   GROUP_ID_REQUIRED: 'グループIDが必要です',
 } as const;
@@ -71,6 +73,14 @@ function createTodosApiPath(
   return `/api/lists/${encodedListId}/todos/${encodeURIComponent(todoId)}`;
 }
 
+function createCompletedTodosApiPath(
+  scope: 'personal' | 'group',
+  listId: string,
+  groupId?: string
+) {
+  return `${createTodosApiPath(scope, listId, groupId)}/completed`;
+}
+
 export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps) {
   const [todos, setTodos] = useState<Array<Pick<TodoItemType, 'todoId' | 'title' | 'isCompleted'>>>(
     []
@@ -78,6 +88,10 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
   // 取得前や取得失敗時に「ToDoはまだありません」と出すと誤解を招くため、取得に成功したかを持つ。
   const [isTodosLoaded, setIsTodosLoaded] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [isDeleteCompletedConfirmOpen, setIsDeleteCompletedConfirmOpen] = useState(false);
+  const [isDeletingCompleted, setIsDeletingCompleted] = useState(false);
+  // 1 件の削除と同じく、確定ボタンの連打で一括削除を 2 回送らないよう ref で判定する。
+  const isDeletingCompletedRef = useRef(false);
   const [isDeleting, setIsDeleting] = useState(false);
   // 確定ボタンの連打は再描画より先に届くため、state ではなく ref で送信中を判定する。
   const isDeletingRef = useRef(false);
@@ -283,6 +297,42 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
     setPendingDeleteId(null);
   };
 
+  const handleDeleteCompletedConfirm = () => {
+    if (isDeletingCompletedRef.current || !listId || (scope === 'group' && !groupId)) {
+      return;
+    }
+
+    isDeletingCompletedRef.current = true;
+    setIsDeletingCompleted(true);
+    // 削除前に走っている一覧取得が、削除後の一覧を古い内容で上書きしないようにする
+    fetchControllerRef.current?.abort();
+    void globalThis
+      .fetch(createCompletedTodosApiPath(scope, listId, groupId), { method: 'DELETE' })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`status: ${response.status}`);
+        }
+        fetchTodos(listId);
+        setSnackbarMessage('完了済みのToDoを削除しました。');
+      })
+      .catch((error: unknown) => {
+        console.error(ERROR_MESSAGES.COMPLETED_TODOS_DELETE_FAILED, { error, listId });
+        setSnackbarMessage(ERROR_MESSAGES.COMPLETED_TODOS_DELETE_FAILED_NOTICE);
+      })
+      .finally(() => {
+        isDeletingCompletedRef.current = false;
+        setIsDeletingCompleted(false);
+        setIsDeleteCompletedConfirmOpen(false);
+      });
+  };
+
+  const handleDeleteCompletedCancel = () => {
+    if (isDeletingCompletedRef.current) {
+      return;
+    }
+    setIsDeleteCompletedConfirmOpen(false);
+  };
+
   const handleAdd = async (title: string): Promise<boolean> => {
     if (!listId || (scope === 'group' && !groupId)) {
       return false;
@@ -308,6 +358,8 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
     }
   };
 
+  const completedCount = todos.filter((todo) => todo.isCompleted).length;
+
   return (
     <Paper sx={{ p: 2 }}>
       <Stack spacing={2}>
@@ -329,6 +381,16 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
             />
           ))}
         </List>
+        <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+          <Button
+            variant="outline"
+            color="danger"
+            disabled={completedCount === 0}
+            onClick={() => setIsDeleteCompletedConfirmOpen(true)}
+          >
+            完了済みを削除
+          </Button>
+        </Stack>
       </Stack>
       <ConfirmDialog
         open={pendingDeleteId !== null}
@@ -337,6 +399,14 @@ export function TodoList({ scope = 'personal', listId, groupId }: TodoListProps)
         loading={isDeleting}
         onConfirm={handleDeleteConfirm}
         onCancel={handleDeleteCancel}
+      />
+      <ConfirmDialog
+        open={isDeleteCompletedConfirmOpen}
+        title="完了済みのToDoを削除"
+        description={`完了済みのToDo ${completedCount}件を削除しますか？`}
+        loading={isDeletingCompleted}
+        onConfirm={handleDeleteCompletedConfirm}
+        onCancel={handleDeleteCompletedCancel}
       />
       <Snackbar
         open={snackbarMessage !== null}
