@@ -24,6 +24,30 @@ const FREEZE_CSS = `
 nextjs-portal { display: none !important; }
 `;
 
+/**
+ * ページ全体を描き直させる。
+ * ブラウザは変わった部分だけを描き直すため、表示の途中の状態 (取得前の件数など) を描いたかどうかで、
+ * 変わった部分の縁の角の丸みやアンチエイリアスの画素が残り、同じ画面でも撮るたびに数画素ずれる。
+ * いったん全体を隠して描き直せば、描いた順によらず、最後の状態だけから描いた画像になる。
+ */
+async function repaintWholePage(page: Page): Promise<void> {
+  const nextFrames = () =>
+    page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
+  await page.evaluate(() => {
+    document.documentElement.style.visibility = 'hidden';
+  });
+  await nextFrames();
+  await page.evaluate(() => {
+    document.documentElement.style.visibility = '';
+  });
+  await nextFrames();
+}
+
 export interface CreatedScenarioContext {
   ctx: ScenarioContext;
   close(): Promise<void>;
@@ -110,6 +134,7 @@ export async function createScenarioContext(options: Options): Promise<CreatedSc
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(shotOptions.settleMs ?? DEFAULT_SETTLE_MS);
+    await repaintWholePage(page);
     mkdirSync(outDir, { recursive: true });
     const path = resolve(outDir, fileName);
 
