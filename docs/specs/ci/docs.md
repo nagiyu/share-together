@@ -19,7 +19,7 @@ sources_hash: 25347817b735c1810f36e00b8b27a879e9558a966656b9924ff7c1ad932deb6d
 
 | ワークフロー | きっかけ | 条件 |
 |---|---|---|
-| `.github/workflows/docs-sources.yml` | `pull_request` | 向き先が `develop`、`master`、`integration/**`。変更したファイルでは絞らない |
+| `.github/workflows/docs-sources.yml` | `pull_request` | 向き先が `develop`、`release`、`master`、`integration/**`。変更したファイルでは絞らない |
 | `.github/workflows/check.yml` の `docs-site` ジョブ | `pull_request` | 同じ。ほかのジョブと一緒に毎回走る |
 | `.github/workflows/docs-pages-deploy.yml` | `push` | `develop` と `integration/**` への push。変更が `docs/**`、`docs-site/**`、このワークフローのいずれかにある。テンプレートのリポジトリでは走らせない |
 | `.github/workflows/docs-pages-deploy.yml` | `workflow_dispatch` | 手動。テンプレートのリポジトリでは走らせない |
@@ -75,6 +75,13 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 | 配置、リンク、出典、未実装の検査が落ちる | `docs-sources.yml` の `check` が失敗し、PR のコメントに理由が出る |
 | サイトのテスト、型、ビルドが落ちる | `check.yml` の `docs-site` ジョブが失敗する |
 | 公開のビルドまたは公開の失敗 | その run が失敗し、サイトは前回の公開のまま残る |
+
+## 確かめること
+
+| 成り立つこと | 担保する場所 |
+|---|---|
+| 向き先が `develop`、`release`、`master`、`integration/**` のどれの PR でも、`docs-sources.yml` の検査が走る | 担保なし (その向き先の PR で、検査の結果を見る) |
+| 向き先が `develop`、`release`、`master`、`integration/**` のどれの PR でも、`check.yml` の `docs-site` ジョブが走る | 担保なし (その向き先の PR で、ジョブの結果を見る) |
 
 ## 理由
 
