@@ -69,7 +69,7 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 | 載らない文書 | `patterns` に当たらない文書があれば、ビルドを止める |
 | 出典の欄 | `sources` が空でないページの先頭に、frontmatter の `sources` を、`docs-site/src/constants.ts` の `REPOSITORY_BLOB_URL` (`develop` のファイル) へのリンクとして並べ、畳んで置く |
 | 本文 | HTML として解釈せず、`{{ }}` も文字として出す。文書は GitHub 上の Markdown として書かれているためである。mermaid の図を描く |
-| 検索 | ローカルの全文検索。日本語も引けるよう、索引と入力の両方を `docs-site/src/tokenize.ts` で単語に切る。語は、前方一致と、綴りの近さ (VitePress の既定) でも当て、入力のすべての語に当たる節 (見出しで区切った部分) を出す |
+| 検索 | ローカルの全文検索。日本語も引けるよう、索引と入力の両方を `docs-site/src/tokenize.ts` で単語に切る。入力のすべての語に当たる節 (見出しで区切った部分) を出す。語の当て方は、`docs-site/.vitepress/config.mts` の `searchOptions` と、VitePress の既定による |
 | URL | 拡張子を付けない。各ディレクトリの `README.md` は、そのディレクトリの URL で開く |
 
 `docs/` は `docs-site/` の外にあり、文書のページから `vue` を探しても `docs-site/` の依存に届かない。そのため、Vite の `resolve.alias` で `vue` を `docs-site/node_modules/vue` に向けている。
@@ -91,6 +91,9 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 | `patterns` に当たらない文書があると、サイドバーを作る処理が例外を出す | ユニットテスト |
 | 出典のパスから、GitHub のファイルの URL を作る | ユニットテスト |
 | 日本語の文を、単語に切る | ユニットテスト |
+| `patterns` に当たらない文書があると、サイトのビルドが止まる | 担保なし (手元で、当たらない文書を置いてビルドする) |
+| 出典の欄のリンクが、`develop` のファイルを指す | 担保なし (手元で、サイトを開いて見る) |
+| サイトの検索で、日本語の語を引ける | 担保なし (手元で、サイトを開いて引く) |
 
 ## 理由
 
