@@ -6,6 +6,7 @@ sources:
   - docs-site/.vitepress/config.mts
   - docs-site/.vitepress/theme/DocMeta.ts
   - docs-site/.vitepress/theme/index.ts
+  - docs-site/.vitepress/theme/meta-render.ts
   - docs-site/src/constants.ts
   - docs-site/src/doc-meta.ts
   - docs-site/src/layout-tree.ts
@@ -29,13 +30,13 @@ sources_hash: 25347817b735c1810f36e00b8b27a879e9558a966656b9924ff7c1ad932deb6d
 | `.github/workflows/docs-pages-deploy.yml` | `push` | `develop` と `integration/**` への push。変更が `docs/**`、`docs-site/**`、このワークフローのいずれかにある。テンプレートのリポジトリでは走らせない |
 | `.github/workflows/docs-pages-deploy.yml` | `workflow_dispatch` | 手動。テンプレートのリポジトリでは走らせない |
 
-検査の 2 本は、同じ PR の古いコミットの run を打ち切る。公開は打ち切らない。
+検査の 2 本は、同じ PR の古いコミットの run を打ち切る。公開は、進行中の run を打ち切らない。
 
 ## 処理
 
 ### 配置・リンク・出典の検査 (`docs-sources.yml`)
 
-nagiyu-workflows の `docs-sources` の action で `docs/` を検査し、結果を `docs-sources-comment` の action で PR のコメントにする。検査の中身 (`docs/layout.json` の配置、`docs/` の中で閉じた相対リンク、frontmatter、出典のハッシュ、`develop` と `master` 向けでの未実装) は、nagiyu-workflows の README の「docs-sources」にある。
+nagiyu-workflows の `docs-sources` の action で `docs/` を検査し、結果を `docs-sources-comment` の action で PR のコメントにする。検査の中身 (`docs/layout.json` の配置、`docs/` の中で閉じた相対リンク、frontmatter、出典のハッシュ、`develop` と `master` 向けでの未実装) は、nagiyu-workflows の `docs/docs-sources.md` の「検査すること」にある。
 
 配置の定義 `docs/layout.json` は、nagiyu-platform のサービスの木に、`specs/ci/` を足したものである。`labels` は検査では読まず、公開サイトのサイドバーの表示名に使う。
 
@@ -64,11 +65,11 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 | 項目 | 内容 |
 |---|---|
 | サイトの設定値 | `docs-site/src/constants.ts` の `SITE_CONFIG` (title、description、lang、base) |
-| サイドバー | `docs/layout.json` の `patterns` に当たる文書を、`docs/` の直下の章 (要件・仕様) ごとの木にする。並びは `patterns` の順で、同じ形に当たるものは名前順。表示名は、`labels` に名前があればそれを、無ければ文書の最初の見出しを使う。先頭に、ホームの `docs/README.md` を「はじめに」として置く |
-| 載らない文書 | `patterns` に当たらない文書があれば、ビルドを止める。複数の形に当たる文書は、`patterns` で先に並ぶ形の場所に 1 度だけ載せる |
+| サイドバー | `docs/layout.json` の `patterns` に当たる文書を、`docs/` の直下の章 (要件・仕様) ごとの木にする。並びは `patterns` の順で、同じ形に当たるものは名前順。表示名は、`patterns` に固定の名前で書かれたものは `labels` から引き、`labels` に無いものと `<name>` に当たるものは、文書なら最初の見出し、ディレクトリならその名前を使う。先頭に、ホームの `docs/README.md` を「はじめに」として置く |
+| 載らない文書 | `patterns` に当たらない文書があれば、ビルドを止める |
 | 出典の欄 | `sources` が空でないページの先頭に、frontmatter の `sources` を、`docs-site/src/constants.ts` の `REPOSITORY_BLOB_URL` (`develop` のファイル) へのリンクとして並べ、畳んで置く |
 | 本文 | HTML として解釈せず、`{{ }}` も文字として出す。文書は GitHub 上の Markdown として書かれているためである。mermaid の図を描く |
-| 検索 | ローカルの全文検索。日本語も引けるよう、索引と入力の両方を `docs-site/src/tokenize.ts` で単語に切り、前方一致で、すべての語に当たるページを出す |
+| 検索 | ローカルの全文検索。日本語も引けるよう、索引と入力の両方を `docs-site/src/tokenize.ts` で単語に切る。語は前方一致でも当て、入力のすべての語に当たる節 (見出しで区切った部分) を出す |
 | URL | 拡張子を付けない。各ディレクトリの `README.md` は、そのディレクトリの URL で開く |
 
 `docs/` は `docs-site/` の外にあり、文書のページから `vue` を探しても `docs-site/` の依存に届かない。そのため、Vite の `resolve.alias` で `vue` を `docs-site/node_modules/vue` に向けている。
@@ -85,8 +86,11 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 
 | 成り立つこと | 担保する場所 |
 |---|---|
-| 「起点」の表にある向き先の PR で、`docs-sources.yml` の検査が走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
-| 「起点」の表にある向き先の PR で、`check.yml` の `docs-site` ジョブが走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
+| 「起点」の表の `docs-sources.yml` の行にある、どの向き先の PR でも、`docs-sources.yml` の検査が走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
+| 「起点」の表の `docs-site` ジョブの行にある、どの向き先の PR でも、`check.yml` の `docs-site` ジョブが走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
+| `patterns` に当たらない文書があると、サイトのビルドが止まる | ユニットテスト |
+| 出典の欄のリンクが、`develop` のファイルを指す | ユニットテスト |
+| 日本語の文を、単語に切って検索に使う | ユニットテスト |
 
 ## 理由
 
