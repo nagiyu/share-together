@@ -4,9 +4,14 @@ sources:
   - .github/workflows/docs-pages-deploy.yml
   - .github/workflows/docs-sources.yml
   - docs-site/.vitepress/config.mts
+  - docs-site/.vitepress/theme/DocMeta.ts
+  - docs-site/.vitepress/theme/index.ts
   - docs-site/src/constants.ts
+  - docs-site/src/doc-meta.ts
   - docs-site/src/layout-tree.ts
+  - docs-site/src/sidebar-utils.ts
   - docs-site/src/sidebar.ts
+  - docs-site/src/tokenize.ts
   - docs/layout.json
 sources_hash: 25347817b735c1810f36e00b8b27a879e9558a966656b9924ff7c1ad932deb6d
 ---
@@ -60,10 +65,10 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 |---|---|
 | サイトの設定値 | `docs-site/src/constants.ts` の `SITE_CONFIG` (title、description、lang、base) |
 | サイドバー | `docs/layout.json` の `patterns` に当たる文書を、`docs/` の直下の章 (要件・仕様) ごとの木にする。並びは `patterns` の順で、同じ形に当たるものは名前順。表示名は、`labels` に名前があればそれを、無ければ文書の最初の見出しを使う。先頭に、ホームの `docs/README.md` を「はじめに」として置く |
-| 載らない文書 | `patterns` に当たらない文書と、2 か所に載る文書があれば、ビルドを止める |
-| 出典の欄 | 各ページの先頭に、frontmatter の `sources` を、`docs-site/src/constants.ts` の `REPOSITORY_BLOB_URL` (`develop` のファイル) へのリンクとして並べる |
+| 載らない文書 | `patterns` に当たらない文書があれば、ビルドを止める。複数の形に当たる文書は、`patterns` で先に並ぶ形の場所に 1 度だけ載せる |
+| 出典の欄 | `sources` が空でないページの先頭に、frontmatter の `sources` を、`docs-site/src/constants.ts` の `REPOSITORY_BLOB_URL` (`develop` のファイル) へのリンクとして並べ、畳んで置く |
 | 本文 | HTML として解釈せず、`{{ }}` も文字として出す。文書は GitHub 上の Markdown として書かれているためである。mermaid の図を描く |
-| 検索 | ローカルの全文検索。日本語を文字の並びで引けるよう、語の切り方を `docs-site/src/tokenize.ts` で持つ |
+| 検索 | ローカルの全文検索。日本語も引けるよう、索引と入力の両方を `docs-site/src/tokenize.ts` で単語に切り、前方一致で、すべての語に当たるページを出す |
 | URL | 拡張子を付けない。各ディレクトリの `README.md` は、そのディレクトリの URL で開く |
 
 `docs/` は `docs-site/` の外にあり、文書のページから `vue` を探しても `docs-site/` の依存に届かない。そのため、Vite の `resolve.alias` で `vue` を `docs-site/node_modules/vue` に向けている。
@@ -73,15 +78,15 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 | 場面 | 結果 |
 |---|---|
 | 配置、リンク、出典、未実装の検査が落ちる | `docs-sources.yml` の `check` が失敗し、PR のコメントに理由が出る |
-| サイトのテスト、型、ビルドが落ちる | `check.yml` の `docs-site` ジョブが失敗する |
+| サイトの lint、整形、テスト、型、ビルドが落ちる | `check.yml` の `docs-site` ジョブが失敗する |
 | 公開のビルドまたは公開の失敗 | その run が失敗し、サイトは前回の公開のまま残る |
 
 ## 確かめること
 
 | 成り立つこと | 担保する場所 |
 |---|---|
-| 向き先が `develop`、`release`、`master`、`integration/**` のどれの PR でも、`docs-sources.yml` の検査が走る | 担保なし (その向き先の PR で、検査の結果を見る) |
-| 向き先が `develop`、`release`、`master`、`integration/**` のどれの PR でも、`check.yml` の `docs-site` ジョブが走る | 担保なし (その向き先の PR で、ジョブの結果を見る) |
+| 「起点」の表にある向き先の PR で、`docs-sources.yml` の検査が走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
+| 「起点」の表にある向き先の PR で、`check.yml` の `docs-site` ジョブが走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
 
 ## 理由
 
