@@ -36,7 +36,7 @@ sources_hash: 25347817b735c1810f36e00b8b27a879e9558a966656b9924ff7c1ad932deb6d
 
 ### 配置・リンク・出典の検査 (`docs-sources.yml`)
 
-nagiyu-workflows の `docs-sources` の action で `docs/` を検査し、結果を `docs-sources-comment` の action で PR のコメントにする。検査の中身 (`docs/layout.json` の配置、`docs/` の中で閉じた相対リンク、frontmatter、出典のハッシュ、`develop` と `master` 向けでの未実装) は、nagiyu-workflows の `docs/docs-sources.md` の「検査すること」にある。
+nagiyu-workflows の `docs-sources` の action で `docs/` を検査し、結果を `docs-sources-comment` の action で PR のコメントにする。検査の中身 (`docs/layout.json` の配置、`docs/` の中で閉じた相対リンク、frontmatter、出典のハッシュ、`develop` と `master` 向けでの未実装) は、nagiyu-workflows の [docs-sources](https://github.com/nagiyu/nagiyu-workflows/blob/develop/docs/docs-sources.md) の「検査すること」にある。
 
 配置の定義 `docs/layout.json` は、nagiyu-platform のサービスの木に、`specs/ci/` を足したものである。`labels` は検査では読まず、公開サイトのサイドバーの表示名に使う。
 
@@ -53,7 +53,7 @@ nagiyu-workflows の `docs-sources` の action で `docs/` を検査し、結果
 | `build` | 共通イメージ (`base`) の上で、`docs-site/` で `npm ci` と `npm run build` を行い、`actions/configure-pages` を実行して、`docs-site/.vitepress/dist` を Pages の成果物としてアップロードする |
 | `deploy` | `build` の後、同じイメージの上で、環境 `github-pages` に `actions/deploy-pages` で公開する。環境の URL に公開先の URL を出す |
 
-- 公開先は `https://nagiyu.github.io/<リポジトリ名>/` の 1 つで、`develop` と `integration/**` のどちらの push でも同じサイトに出す。後から公開した内容が載る。リポジトリ名は `docs-site/src/constants.ts` の `REPOSITORY_NAME` で持ち、`SITE_CONFIG` の `base` と `REPOSITORY_BLOB_URL` をそこから作る。
+- 公開先は `https://nagiyu.github.io/<リポジトリ名>/` の 1 つで、`develop` と `integration/**` のどちらの push でも同じサイトに出す。後から公開した内容が載る。リポジトリ名は `docs-site/src/constants.ts` の `REPOSITORY_NAME` で持ち、`SITE_CONFIG` の `title`・`base` と `REPOSITORY_BLOB_URL` をそこから作る。
 - テンプレートのリポジトリ (nagiyu-service-template) では、`build` を条件で止め、公開しない。`deploy` は `build` を待つので、一緒に止まる。
 - 権限は、`contents: read`、`pages: write`、`id-token: write`。
 - 同時実行は `concurrency.group: pages` で 1 本ずつにし、`cancel-in-progress: false` で進行中の公開を止めない。
@@ -69,7 +69,7 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 | 載らない文書 | `patterns` に当たらない文書があれば、ビルドを止める |
 | 出典の欄 | `sources` が空でないページの先頭に、frontmatter の `sources` を、`docs-site/src/constants.ts` の `REPOSITORY_BLOB_URL` (`develop` のファイル) へのリンクとして並べ、畳んで置く |
 | 本文 | HTML として解釈せず、`{{ }}` も文字として出す。文書は GitHub 上の Markdown として書かれているためである。mermaid の図を描く |
-| 検索 | ローカルの全文検索。日本語も引けるよう、索引と入力の両方を `docs-site/src/tokenize.ts` で単語に切る。語は前方一致でも当て、入力のすべての語に当たる節 (見出しで区切った部分) を出す |
+| 検索 | ローカルの全文検索。日本語も引けるよう、索引と入力の両方を `docs-site/src/tokenize.ts` で単語に切る。語は、前方一致と、綴りの近さ (VitePress の既定) でも当て、入力のすべての語に当たる節 (見出しで区切った部分) を出す |
 | URL | 拡張子を付けない。各ディレクトリの `README.md` は、そのディレクトリの URL で開く |
 
 `docs/` は `docs-site/` の外にあり、文書のページから `vue` を探しても `docs-site/` の依存に届かない。そのため、Vite の `resolve.alias` で `vue` を `docs-site/node_modules/vue` に向けている。
@@ -87,10 +87,10 @@ VitePress で、`docs/` をそのままページの元 (`srcDir`) にする。
 | 成り立つこと | 担保する場所 |
 |---|---|
 | 「起点」の表の `docs-sources.yml` の行にある、どの向き先の PR でも、`docs-sources.yml` の検査が走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
-| 「起点」の表の `docs-site` ジョブの行にある、どの向き先の PR でも、`check.yml` の `docs-site` ジョブが走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
-| `patterns` に当たらない文書があると、サイトのビルドが止まる | ユニットテスト |
-| 出典の欄のリンクが、`develop` のファイルを指す | ユニットテスト |
-| 日本語の文を、単語に切って検索に使う | ユニットテスト |
+| 「起点」の表の `docs-sources.yml` の行にある、どの向き先の PR でも、`check.yml` の `docs-site` ジョブが走る | 担保なし (手元で、`on` の向き先が表と合うことを見る) |
+| `patterns` に当たらない文書があると、サイドバーを作る処理が例外を出す | ユニットテスト |
+| 出典のパスから、GitHub のファイルの URL を作る | ユニットテスト |
+| 日本語の文を、単語に切る | ユニットテスト |
 
 ## 理由
 
