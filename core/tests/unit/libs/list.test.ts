@@ -31,6 +31,7 @@ describe('ListService', () => {
       update: jest.fn(),
       delete: jest.fn(),
       deleteByListId: jest.fn(),
+      deleteCompletedByListId: jest.fn(),
     };
     listRepository.getPersonalListsByUserId.mockResolvedValue([]);
     listService = new ListService(listRepository, todoRepository);

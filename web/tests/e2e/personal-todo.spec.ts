@@ -125,6 +125,28 @@ test.describe('個人 ToDo 管理', () => {
     await expect(page.getByText(todoTitle)).not.toBeVisible();
   });
 
+  test('完了済みの ToDo をまとめて削除できる', async ({ page }) => {
+    const deleteButton = page.getByRole('button', { name: '完了済みを削除' });
+    await expect(deleteButton).toBeEnabled();
+
+    const checkbox = page
+      .getByRole('listitem')
+      .filter({ hasText: 'E2E 未完了 ToDo' })
+      .getByRole('checkbox');
+    await checkbox.click();
+    await expect(checkbox).toBeChecked();
+
+    await deleteButton.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('完了済みのToDo 2件を削除しますか？')).toBeVisible();
+    await dialog.getByRole('button', { name: '削除' }).click();
+
+    await expect(page.getByText('完了済みのToDoを削除しました。')).toBeVisible();
+    await expect(page.getByText('E2E 未完了 ToDo')).toHaveCount(0);
+    await expect(page.getByText('E2E 完了済み ToDo')).toHaveCount(0);
+    await expect(deleteButton).toBeDisabled();
+  });
+
   test.describe('API エラー時の通知', () => {
     // Service Worker 経由の fetch は page.route で捕捉できず、モックが素通りする。
     // chromium-mobile 以外のプロジェクトは Service Worker を止めていないため、ここで止める。
