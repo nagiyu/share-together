@@ -1,13 +1,13 @@
 name: check
 
-# integration/**・develop・master に入る前に、アプリ (core・web) の lint・整形・テスト・ビルドと、契約テストと、Docker のビルドと、E2E を確かめる。
+# integration/**・develop・release・master に入る前に、アプリ (core・web) の lint・整形・テスト・ビルドと、契約テストと、Docker のビルドと、E2E を確かめる。
 # infra/ は別の npm プロジェクトなので、ジョブを分けて、lint・整形・ビルドと CDK のテンプレートが合成できるかを確かめる。
 # capture/ (画面の撮影の仕組み) も別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・型を確かめる。
 # docs-site/ (docs の公開サイト) も別の npm プロジェクトなので、ジョブを分けて、lint・整形・テスト・型と、サイトがビルドできるかを確かめる。
 # 向き先のブランチによらず、同じ検査 (カバレッジのしきい値つきのユニットテスト、3 デバイスの E2E) を流す
 on:
   pull_request:
-    branches: ['integration/**', develop, master]
+    branches: ['integration/**', develop, release, master]
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
 
     # E2E と同じ OS・Node で検査するため、共通イメージの上で動かす
     container:
-      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v4
 
     # コンテナのジョブでは run の既定のシェルが sh になり、bash の構文が通らない
     defaults:
@@ -58,7 +58,7 @@ jobs:
 
     # E2E と同じ OS・Node で検査するため、共通イメージの上で動かす
     container:
-      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v4
 
     # コンテナのジョブでは run の既定のシェルが sh になり、bash の構文が通らない
     defaults:
@@ -98,7 +98,7 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v4
 
     defaults:
       run:
@@ -126,7 +126,7 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v4
 
     defaults:
       run:
@@ -150,7 +150,7 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v4
 
     defaults:
       run:
@@ -180,7 +180,7 @@ jobs:
 
     # 他の検査と同じ実行環境で確かめるため、共通イメージの上で動かす。docker のデーモンはランナーのものを使う
     container:
-      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v3
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:base-v4
 
     defaults:
       run:
@@ -219,7 +219,7 @@ jobs:
     # ブラウザと OS の依存を実行のたびに apt で取ると、ランナーの置き場所で数十分止まるため、前もって入れたイメージの上で動かす。
     # WebKit は使うデバイスのジョブだけに入れる
     container:
-      image: ghcr.io/nagiyu/nagiyu-platform/ci:${{ startsWith(matrix.project, 'webkit-') && 'webkit' || 'chromium' }}-v3
+      image: ghcr.io/nagiyu/nagiyu-platform/ci:${{ startsWith(matrix.project, 'webkit-') && 'webkit' || 'chromium' }}-v4
 
     defaults:
       run:

@@ -3,7 +3,7 @@ sources:
   - web/src/app/api/health/route.ts
   - web/src/app/api/auth/[...nextauth]/route.ts
   - web/src/app/api/test/reset/route.ts
-sources_hash: db00df6ea9cd500727a4a538497b4b31c49756c0be0673a4542ee3b9bfd7d033
+sources_hash: 12b77d3388b8b7ad3124d71c62e41fdb91fb661e32951567d698f40be85bedaa
 ---
 
 # システム系の API
@@ -26,6 +26,8 @@ sources_hash: db00df6ea9cd500727a4a538497b4b31c49756c0be0673a4542ee3b9bfd7d033
     - GET は、`createClientSessionGetHandler` で包まず、`handlers` の GET をそのまま出す。そのため、環境変数 `SKIP_AUTH_CHECK` が `true` のテスト用の設定でも、この経路はテスト用のセッションを返さない。包まないことは[認証の規約](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/rules/authentication.md)が例外として挙げている
 - テスト用の初期化は、環境変数 `USE_IN_MEMORY_DB` が `true` のときだけ動き、メモリ上のデータを空にする
     - POST は本文の `users`、`groups`、`memberships`、`personalLists`、`groupLists`、`todos` をこの順に登録し直す。本文がなければ空にするだけ
+    - POST は、本文を読んでから空にする。本文が JSON のオブジェクトでないか、上の項目に配列でないものがあれば、空にせずに 400 を返す
+    - 登録が途中で失敗したら、登録した分も消して空に戻す。失敗が seed の重複か項目の不足 (`EntityAlreadyExistsError`、`InvalidEntityDataError`) なら 400、それ以外なら 500 を返す
     - DELETE は空にするだけ
     - 成功は `{ data: { success: true } }`
 
@@ -35,6 +37,7 @@ sources_hash: db00df6ea9cd500727a4a538497b4b31c49756c0be0673a4542ee3b9bfd7d033
 |---|---|---|
 | テスト用の設定でない (初期化) | 404 | `NOT_FOUND` |
 | 未ログイン (初期化) | 401 | `UNAUTHORIZED` |
+| 本文の不正、seed の重複・項目の不足 (初期化) | 400 | `VALIDATION_ERROR` |
 | 初期化の失敗 | 500 | `INTERNAL_SERVER_ERROR` |
 
 - 初期化の失敗は Admin へ報告しない (形は[API のエラー応答](../term/api-error.md)の報告の対象外)
@@ -42,6 +45,8 @@ sources_hash: db00df6ea9cd500727a4a538497b4b31c49756c0be0673a4542ee3b9bfd7d033
 ## 理由
 
 - POST を公開しない。サインアウトは Cookie の発行元である Auth に集約する。理由は[認証の規約](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/rules/authentication.md)にある。GET は `/api/auth/session` を返すので残す
+- 本文を読んでから空にする。本文が壊れているだけで、それまでのデータを消さないためである
+- 登録の途中で失敗したら、空に戻す。途中まで入ったデータを残すと、次のテストが半端なデータの上で動くためである
 
 ## つながり
 

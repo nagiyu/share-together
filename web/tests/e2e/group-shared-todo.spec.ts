@@ -122,6 +122,30 @@ test.describe('グループ共有 ToDo 管理', () => {
     await expect(page.getByText('ToDoを削除しました。')).toBeVisible();
   });
 
+  test('共有リストの完了済み ToDo をまとめて削除できる', async ({ page }) => {
+    await page.goto(`/lists?scope=shared&groupId=${GROUP_ID}&listId=${LIST_ID}`);
+    await expect(page.getByText(EXISTING_TODO_TITLE)).toBeVisible();
+
+    const deleteButton = page.getByRole('button', { name: '完了済みを削除' });
+    await expect(deleteButton).toBeDisabled();
+
+    const checkbox = page
+      .getByRole('listitem')
+      .filter({ hasText: EXISTING_TODO_TITLE })
+      .getByRole('checkbox');
+    await checkbox.click();
+    await expect(checkbox).toBeChecked();
+
+    await expect(deleteButton).toBeEnabled();
+    await deleteButton.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('完了済みのToDo 1件を削除しますか？')).toBeVisible();
+    await dialog.getByRole('button', { name: '削除' }).click();
+
+    await expect(page.getByText('完了済みのToDoを削除しました。')).toBeVisible();
+    await expect(page.getByText(EXISTING_TODO_TITLE)).toHaveCount(0);
+  });
+
   test('共有リスト名を変更できる', async ({ page, request }) => {
     const updatedListName = `更新後共有リスト ${Date.now()}`;
     const response = await request.put(`/api/groups/${GROUP_ID}/lists/${LIST_ID}`, {

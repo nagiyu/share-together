@@ -16,6 +16,7 @@ describe('TodoService', () => {
       update: jest.fn(),
       delete: jest.fn(),
       deleteByListId: jest.fn(),
+      deleteCompletedByListId: jest.fn(),
     };
     todoService = new TodoService(todoRepository);
   });
@@ -158,6 +159,18 @@ describe('TodoService', () => {
     const action = todoService.deleteTodo('list-1', 'todo-1');
 
     await expect(action).rejects.toThrow('削除に失敗しました');
+  });
+
+  it('完了済みのToDoをまとめて削除し、件数を返す', async () => {
+    todoRepository.deleteCompletedByListId.mockResolvedValue(3);
+
+    await expect(todoService.deleteCompletedTodos('list-1')).resolves.toBe(3);
+    expect(todoRepository.deleteCompletedByListId).toHaveBeenCalledWith('list-1');
+  });
+
+  it('完了済みの一括削除でリストIDが空なら InvalidInputError をスローする', async () => {
+    await expect(todoService.deleteCompletedTodos('  ')).rejects.toThrow(InvalidInputError);
+    expect(todoRepository.deleteCompletedByListId).not.toHaveBeenCalled();
   });
 
   it('リストIDでToDo一覧を取得できる', async () => {

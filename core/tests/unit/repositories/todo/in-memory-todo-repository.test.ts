@@ -160,4 +160,24 @@ describe('InMemoryTodoRepository', () => {
       expect(store.get('LIST#list-1', 'OTHER#1')).toBeDefined();
     });
   });
+
+  it('完了済みの ToDo だけを削除して件数を返す', async () => {
+    await repository.create(todoInput({ todoId: 'todo-1' }));
+    await repository.create(todoInput({ todoId: 'todo-2', isCompleted: true, completedBy: 'u' }));
+    await repository.create(
+      todoInput({ todoId: 'todo-3', listId: 'list-2', isCompleted: true, completedBy: 'u' })
+    );
+
+    await expect(repository.deleteCompletedByListId('list-1')).resolves.toBe(1);
+
+    const remaining = await repository.getByListId('list-1');
+    expect(remaining.map((todo) => todo.todoId)).toEqual(['todo-1']);
+    await expect(repository.getByListId('list-2')).resolves.toHaveLength(1);
+  });
+
+  it('完了済みがなければ 0 を返す', async () => {
+    await repository.create(todoInput());
+
+    await expect(repository.deleteCompletedByListId('list-1')).resolves.toBe(0);
+  });
 });

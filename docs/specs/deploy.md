@@ -4,7 +4,7 @@ sources:
   - infra/lib/cloudfront-stack.ts
   - infra/lib/github-actions-stack.ts
   - .github/workflows/deploy.yml
-sources_hash: c372d2298e99d9359f67da679d24ba421246ee676fcc1102ab04806b3f54f78d
+sources_hash: 2c90127f1d2b46c4a8f98acdbf5df8ea323530688a36067c04b612626adef016
 ---
 
 # share-together のデプロイ先
