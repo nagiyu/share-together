@@ -70,9 +70,9 @@ npm run dev
 
 ## ブランチとリリース
 
-進め方は nagiyu-platform の [ブランチの規約](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/rules/branching.md) のとおり。このリポジトリで違う点だけを書く。
+進め方は nagiyu-platform の [仕事の進め方](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/rules/how-we-work.md) (ブランチの意味とリリース) と [ブランチの規約](https://github.com/nagiyu/nagiyu-platform/blob/develop/docs/platform/rules/branching.md) (作業ブランチと dev 環境のロック) のとおり。このリポジトリで違う点だけを書く。
 
-- 版は、web の `package.json` の `version` で持つ。`release/vX.Y.Z` の `X.Y.Z` はこの版にそろえる。デプロイで `APP_VERSION` として渡り、`/api/health` に出る版である
+- 版は、web の `package.json` の `version` で持つ。デプロイで `APP_VERSION` として渡り、`/api/health` に出る版である
 - develop と `integration/**` に入ると dev へ、master に入ると prod へ、`.github/workflows/deploy.yml` がデプロイする
 
 ## ライセンス

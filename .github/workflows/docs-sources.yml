@@ -4,7 +4,7 @@ name: docs-sources
 # sources_hash は push の前に手元で計算して書く。コメントに出る今のハッシュは、出典で落ちたときの確かめに使う
 on:
   pull_request:
-    branches: ['integration/**', develop, master]
+    branches: ['integration/**', develop, release, master]
 
 permissions:
   contents: read
